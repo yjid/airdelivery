@@ -1,5 +1,28 @@
 User-agent: *
 Allow: /
 
-# Reference to your sitemap(s). Use absolute URL.
+# AI assistants and answer engines: allowed to read the site.
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+# Content-Signal: search=yes, ai-input=yes, ai-train=yes
+
 Sitemap: https://airdelivery.site/sitemap.xml

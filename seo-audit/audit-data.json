@@ -1,0 +1,1282 @@
+{
+  "meta": {
+    "domain": "airdelivery.site",
+    "url": "https://airdelivery.site/",
+    "audit_date": "2026-12-13",
+    "pages_crawled": 3,
+    "html_pages": 2,
+    "sitemap_urls": 1,
+    "data_sources": [
+      "render_page",
+      "crawl_site",
+      "sitemap_discovery",
+      "page_checks",
+      "transport_check",
+      "content_quality",
+      "keyword_discover",
+      "agentic_check",
+      "lighthouse_agentic",
+      "Common Crawl",
+      "WebSearch"
+    ],
+    "unavailable": [
+      "GSC",
+      "GA4",
+      "CrUX",
+      "PageSpeed Insights (quota exhausted)",
+      "DataForSEO",
+      "Moz",
+      "Bing Webmaster"
+    ]
+  },
+  "summary": {
+    "health_score": 56.99,
+    "business_type": "SaaS / consumer web utility (open-source P2P file transfer)",
+    "top_findings": [
+      "Homepage is a 66-word app shell: every explanation lives in hidden nav dropdowns (Content)",
+      "Site collapsed to one sitemap URL while /guide/p2p-file-sharing and /why-ads are 404 but still indexed (Technical)",
+      "H1 \"Drop files here\" and the title share no query terms; zero H2s in <main> (On-Page)",
+      "No about, guide, comparison or legal URL exists, so no page can answer a discovery query (Content/AI)",
+      "Duplicate canonical/robots tags and a 404 page that carries homepage metadata (Technical)"
+    ],
+    "quick_wins": [
+      "Delete the duplicate canonical/manifest/charset/favicon tags in app/layout.tsx",
+      "Give the not-found route one title and a single noindex directive",
+      "Self-canonical /supporters and add it to the sitemap (or noindex it while empty)",
+      "Remove the HowTo node; point Organization.logo at icons/512.png",
+      "Trim the meta description to 150 characters and publish llms.txt",
+      "Move the How-it-works and FAQ copy on-page with H2/H3 headings"
+    ]
+  },
+  "categories": [
+    {
+      "name": "Technical SEO",
+      "score": 72,
+      "weight": 22,
+      "what_works": [
+        "HTTPS enforced on a single hop; www redirects to apex; TLS 1.3 with a valid certificate",
+        "robots.txt reachable and permissive; sitemap valid; unknown URLs return honest 404s",
+        "Server-rendered HTML (459 words without JavaScript) with security headers present"
+      ],
+      "findings": [
+        {
+          "title": "Duplicate canonical, manifest, charset and favicon tags",
+          "severity": "High",
+          "description": "The rendered head contains two rel=canonical, two rel=manifest, two meta charset and three favicon links because app/layout.tsx emits them both through the metadata export and as manual <head> tags.",
+          "recommendation": "Delete the manual link/meta tags in app/layout.tsx and let the metadata export own them.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "curl -s https://airdelivery.site/ | grep -c rel=\"canonical\" returns 1."
+        },
+        {
+          "title": "404 page serves homepage metadata and conflicting robots directives",
+          "severity": "High",
+          "description": "Unknown paths return HTTP 404 but render two <title> tags, the homepage canonical and both noindex and index,follow robots tags.",
+          "recommendation": "Give the not-found route its own metadata: one title, index:false and follow:false, and no canonical.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "curl -s https://airdelivery.site/nope | grep -c \"<title>\" returns 1 and robots is noindex only."
+        },
+        {
+          "title": "Sitemap lists one URL; removed URLs are still indexed",
+          "severity": "High",
+          "description": "/supporters is crawlable and linked but missing from sitemap.xml, while /guide/p2p-file-sharing (live 2025-09-26) and /why-ads (live 2025-07-16) now return 404 and the guide still ranks for brand queries.",
+          "recommendation": "Rebuild or 301 the removed URLs and generate the sitemap from routes with app/sitemap.ts.",
+          "effort": "Medium",
+          "surface": "Codebase/CMS",
+          "verify_check": "Sitemap contains every indexable route; the two removed URLs return 200 or 301, never 404."
+        },
+        {
+          "title": "/supporters canonicalises to the homepage",
+          "severity": "High",
+          "description": "The supporters route inherits metadata.alternates.canonical from the root layout, so its canonical URL is https://airdelivery.site and it cannot rank as its own page.",
+          "recommendation": "Set alternates.canonical to https://airdelivery.site/supporters and add it to the sitemap once the lists are populated.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "The page source shows a self-referencing canonical and the URL appears in the sitemap."
+        },
+        {
+          "title": "Cold TTFB 2.84s; HTML not edge-cached",
+          "severity": "Medium",
+          "description": "Warm TTFB is 0.69-0.77s but the first request took 2.84s. Cloudflare reports cf-cache-status DYNAMIC while Vercel reports x-vercel-cache HIT, so HTML passes through two proxies uncached.",
+          "recommendation": "Choose a single edge for HTML (Cloudflare cache rule or DNS-only) and target TTFB under 0.5s warm.",
+          "effort": "Medium",
+          "surface": "Hosting/DNS",
+          "verify_check": "Five curl runs show time_starttransfer under 0.5s and a warm cache status of HIT at the edge that serves HTML."
+        },
+        {
+          "title": "HSTS missing includeSubDomains; CSP allows unsafe-inline",
+          "severity": "Low",
+          "description": "Strict-Transport-Security has max-age=63072000 without includeSubDomains, and script-src allows unsafe-inline; signal.airdelivery.site is covered by the certificate but not the policy.",
+          "recommendation": "Add includeSubDomains after confirming all subdomains serve HTTPS; tighten the CSP with nonces where the build allows.",
+          "effort": "Low",
+          "surface": "Hosting/DNS",
+          "verify_check": "HSTS header includes includeSubDomains; CSP no longer lists unsafe-inline in script-src."
+        }
+      ]
+    },
+    {
+      "name": "Content Quality",
+      "score": 35,
+      "weight": 23,
+      "what_works": [
+        "FAQ answers are specific and honest about the signaling server, TURN relay and memory limits",
+        "No AI filler, keyword stuffing, hidden text or prompt-injection content",
+        "A named author and real social profile exist off-site"
+      ],
+      "findings": [
+        {
+          "title": "Homepage is a 66-word app shell",
+          "severity": "Critical",
+          "description": "<main> contains 66 words and zero H2s. The three-step explanation and all six FAQs live inside hidden header dropdowns (components/header.tsx), which crawlers treat as navigation, not page content.",
+          "recommendation": "Render the How-it-works and FAQ copy as real sections in <main> with H2/H3 headings; keep the dropdowns as a shortcuts.",
+          "effort": "Medium",
+          "surface": "Codebase/CMS",
+          "verify_check": "Rendered <main> innerText exceeds 500 words and contains at least three H2s."
+        },
+        {
+          "title": "No support content: one URL for the whole site",
+          "severity": "Critical",
+          "description": "There is no about, guide, comparison, blog, changelog or legal URL. Terms is a modal and privacy has no page, leaving no surface that can rank or be cited.",
+          "recommendation": "Build /guide/p2p-file-sharing, /guide/send-large-files, /alternatives/airdrop, /vs/pairdrop, /about, /terms and /privacy.",
+          "effort": "High",
+          "surface": "Codebase/CMS",
+          "verify_check": "Sitemap contains at least 6 indexable URLs and each returns 200 with a unique H1."
+        },
+        {
+          "title": "Removed pages that were already indexed",
+          "severity": "High",
+          "description": "/guide/p2p-file-sharing was live (Wayback 2025-09-26) and still appears as the top result for brand queries but now returns 404; /why-ads is in the same state.",
+          "recommendation": "Restore the guide from the archived outline (expand it) or permanently 301 both URLs to relevant pages.",
+          "effort": "Medium",
+          "surface": "Codebase/CMS",
+          "verify_check": "The guide URL returns 200 with a matching H1 and unique title, or 301 to a relevant page."
+        },
+        {
+          "title": "Unsourced trust claim",
+          "severity": "High",
+          "description": "\"Trusted by 300K+ people\" has no link, date or definition. A third-party profile repeats 20K+ first-month users and 300K+ visitors, so the number is plausible but unverifiable on-page.",
+          "recommendation": "Link the claim to its source or restate it in verifiable terms (e.g. a dated GitHub or analytics reference).",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "The claim on the page links to a public source that states the same number."
+        },
+        {
+          "title": "No author, organisation or trust page",
+          "severity": "High",
+          "description": "The site never explains who runs it, how it is funded, what the signaling server logs, or where the code lives. The author blog and GitHub repo exist but are not linked from an About page.",
+          "recommendation": "Publish /about with the trust model, author profile, source link and funding, then link it from the footer.",
+          "effort": "Medium",
+          "surface": "Codebase/CMS",
+          "verify_check": "/about returns 200 and is linked from the footer with a descriptive anchor."
+        },
+        {
+          "title": "Rename banner outranks the value proposition",
+          "severity": "Medium",
+          "description": "The first text on the page is \"Looking for a new name for this site. Got an idea? Ping me on X.\", above the H1.",
+          "recommendation": "Move the naming request to the footer or a blog post.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "The banner no longer precedes the H1 in the rendered DOM."
+        }
+      ]
+    },
+    {
+      "name": "On-Page SEO",
+      "score": 45,
+      "weight": 20,
+      "what_works": [
+        "One H1, lang=en, viewport present, no heading-level skips",
+        "Open Graph and Twitter cards complete, including 1200x630 image and alt text",
+        "Descriptive anchor text; no mixed content; no http links on HTTPS"
+      ],
+      "findings": [
+        {
+          "title": "H1 and title target no query",
+          "severity": "High",
+          "description": "The only H1 is \"Drop files here\" and title_relevance is 0.0: the title and the page text share no meaningful terms. No H2 or H3 exists in <main>.",
+          "recommendation": "Keep the H1 but add H2 sections that name the category (\"How AirDelivery sends files\", \"File sharing questions\") and align the title with the job to be done.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "page_checks title_relevance rises above 0 and <main> contains at least three H2s."
+        },
+        {
+          "title": "Meta description is 182 characters",
+          "severity": "Medium",
+          "description": "The description exceeds the roughly 160-character display limit, so the differentiating clause is truncated in results.",
+          "recommendation": "Use the 150-character description from fixes/04-titles-and-descriptions.csv.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Description length is between 120 and 160 characters."
+        },
+        {
+          "title": "FAQ and how-it-works copy has no heading structure",
+          "severity": "High",
+          "description": "Section titles are styled <p> elements and questions are <summary> inside a nav dropdown, leaving the document outline as a single H1.",
+          "recommendation": "Promote section titles to H2 and each question to H3 where the content is rendered on-page.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "The accessibility/SEO outline shows H1 > H2 > H3 on the homepage."
+        },
+        {
+          "title": "No contextual internal links",
+          "severity": "Medium",
+          "description": "The only internal page link is the footer Supporters link; there is no hub, related-links block or breadcrumb.",
+          "recommendation": "Link each guide from the homepage and from related FAQ answers with descriptive anchors.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Homepage contains at least three contextual internal links to content pages."
+        },
+        {
+          "title": "Redundant meta keywords",
+          "severity": "Low",
+          "description": "A 20-term keywords array is emitted; Google ignores it and it only exposes the target list.",
+          "recommendation": "Remove metadata.keywords.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "No meta name=keywords tag in the rendered head."
+        }
+      ]
+    },
+    {
+      "name": "Schema / Structured Data",
+      "score": 62,
+      "weight": 10,
+      "what_works": [
+        "One valid JSON-LD graph with WebSite, Organization, SoftwareApplication, FAQPage and HowTo nodes",
+        "Claims match the visible page; no invented ratings or prices; offers.price is 0"
+      ],
+      "findings": [
+        {
+          "title": "Deprecated HowTo node",
+          "severity": "Medium",
+          "description": "A HowTo node with three steps is still emitted; Google retired HowTo rich results in September 2023.",
+          "recommendation": "Delete the HowTo node and keep the steps as normal HTML on the page.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Rich Results Test reports no HowTo item for the homepage."
+        },
+        {
+          "title": "Organization.logo is a favicon",
+          "severity": "High",
+          "description": "Organization.logo points at favicon.ico (48x48) while WebSite.logo uses icons/192.png, so the graph is internally inconsistent and the logo is too small for knowledge surfaces.",
+          "recommendation": "Use https://airdelivery.site/icons/512.png for both, with width and height, as in fixes/01-organization-schema.jsonld.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Both logo nodes reference a 512x512 PNG that returns HTTP 200 image/png."
+        },
+        {
+          "title": "Thin entity graph",
+          "severity": "Medium",
+          "description": "Organization.sameAs contains a single X profile; GitHub, the author site and the project blog post are not connected.",
+          "recommendation": "Add verified sameAs links and a founder Person, as in fixes/01-organization-schema.jsonld.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "sameAs resolves to live profiles, all of which link back to airdelivery.site."
+        },
+        {
+          "title": "SoftwareApplication lacks descriptive fields",
+          "severity": "Medium",
+          "description": "No featureList, applicationSubCategory, isAccessibleForFree, publisher or screenshot; operatingSystem \"All\" is vague.",
+          "recommendation": "Replace it with fixes/02-software-application-schema.jsonld.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "The node validates and every feature listed appears on the page."
+        },
+        {
+          "title": "FAQPage no longer earns a rich result",
+          "severity": "Info",
+          "description": "Google retired FAQ rich results for all sites on 2026-05-07; the markup is inert but harmless.",
+          "recommendation": "Keep it; do not add more FAQPage markup for SERP benefit and do not use HowTo.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "No FAQ rich result appears in Search Console after 30 days; expected, not a failure."
+        }
+      ]
+    },
+    {
+      "name": "Performance (CWV)",
+      "score": 82,
+      "weight": 10,
+      "what_works": [
+        "Lighthouse mobile: 92 performance, 96 accessibility, 92 best-practices, 100 SEO",
+        "TBT 0 ms and CLS 0.021 mobile / 0.008 desktop; fonts preloaded same-origin"
+      ],
+      "findings": [
+        {
+          "title": "Mobile LCP 2.7s and Speed Index 4.5s",
+          "severity": "Medium",
+          "description": "Lighthouse mobile shows LCP 2.7s (threshold 2.5s) and Speed Index 4.5s (threshold 3.4s), with a 448ms TTFB plus 448ms element render delay on the LCP paragraph.",
+          "recommendation": "Use font-display swap, preload the heading font subset, and let the hero copy paint from SSR HTML without waiting for hydration.",
+          "effort": "Medium",
+          "surface": "Codebase/CMS",
+          "verify_check": "Repeat Lighthouse mobile runs show LCP under 2.5s and Speed Index under 3.4s."
+        },
+        {
+          "title": "152 KiB of unused JavaScript",
+          "severity": "Medium",
+          "description": "Lighthouse estimates 152 KiB of unused JS plus 24 KiB of legacy JS; the WebGL shader and QR/WebRTC panels load before use.",
+          "recommendation": "Dynamically import the shader background and QR/join panels; load the WebRTC client only after a file is chosen.",
+          "effort": "Medium",
+          "surface": "Codebase/CMS",
+          "verify_check": "First-load JS drops below 200 KiB and the unused-JS estimate falls under 50 KiB."
+        },
+        {
+          "title": "HTML is not edge-cached",
+          "severity": "Medium",
+          "description": "cache-control max-age=0, must-revalidate with Cloudflare DYNAMIC means every document request reaches Vercel; cold TTFB was 2.84s versus 0.7s warm.",
+          "recommendation": "Serve HTML from one edge with a short TTL and stale-while-revalidate.",
+          "effort": "Medium",
+          "surface": "Hosting/DNS",
+          "verify_check": "Cold and warm TTFB are within 2x of each other and both under 1s."
+        },
+        {
+          "title": "WebGL console error without WebGL",
+          "severity": "Low",
+          "description": "Headless Chrome logs \"Paper Shaders: WebGL is not supported in this browser\"; the page still renders but errors on no-WebGL environments.",
+          "recommendation": "Feature-detect WebGL and render a static gradient fallback.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "No console error when WebGL is disabled."
+        }
+      ]
+    },
+    {
+      "name": "AI Search Readiness",
+      "score": 58,
+      "weight": 10,
+      "what_works": [
+        "AI crawlers are not blocked; robots.txt allows all agents and HTTP 404s are honest",
+        "Lighthouse Agentic Browsing 2/2 on mobile and desktop; accessibility tree well-formed",
+        "Content is server-rendered, so agents read it without executing JavaScript"
+      ],
+      "findings": [
+        {
+          "title": "No llms.txt",
+          "severity": "Medium",
+          "description": "/llms.txt and /llms-full.txt return 404, so answer engines must scrape the app shell for a site summary.",
+          "recommendation": "Publish fixes/llms.txt and keep it in sync with new pages.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "https://airdelivery.site/llms.txt returns 200 text/plain with the current page list."
+        },
+        {
+          "title": "Nothing on the site is citable",
+          "severity": "Critical",
+          "description": "With 66 words of body content and no guide or comparison URL, the site never appeared for category or use-case queries in the grounding check; listicles owned all six answers.",
+          "recommendation": "Publish the guide and comparison pages with answer-first paragraphs that assistants can quote.",
+          "effort": "High",
+          "surface": "Codebase/CMS",
+          "verify_check": "Re-run the six grounding queries after 30 days; at least one non-brand query returns the site."
+        },
+        {
+          "title": "Entity is thin and inconsistently named",
+          "severity": "High",
+          "description": "The brand appears as AirDelivery and Air Delivery; Organization.sameAs has one entry; GitHub is not linked from the schema or an About page; the GitHub README still describes packages/frontend and packages/backend.",
+          "recommendation": "Standardise the name, add sameAs to GitHub and the author site, publish /about, and refresh the README structure.",
+          "effort": "Medium",
+          "surface": "Off-Site Accounts",
+          "verify_check": "All profiles use the same name and link to the site; the README matches the current repo layout."
+        },
+        {
+          "title": "No markdown delivery or WebMCP tools",
+          "severity": "Low",
+          "description": "Accept: text/markdown returns HTML and no WebMCP tools are registered, so agents can read but not act.",
+          "recommendation": "Optional: serve markdown for guide pages; revisit WebMCP only if agentic transfers become a goal.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Optional check: text/markdown returns a text/markdown response for guide URLs."
+        }
+      ]
+    },
+    {
+      "name": "Images",
+      "score": 78,
+      "weight": 5,
+      "what_works": [
+        "All images have width/height or aspect ratio; no CLS from images",
+        "Alt text present except one correctly decorative avatar; srcset via next/image"
+      ],
+      "findings": [
+        {
+          "title": "JSON-LD logo is a 48x48 favicon",
+          "severity": "High",
+          "description": "Organization.logo references favicon.ico while the real logo is icons/512.png.",
+          "recommendation": "Point both logo nodes at icons/512.png. See fixes/01-organization-schema.jsonld.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Both logo URLs return a 512x512 image/png."
+        },
+        {
+          "title": "One Open Graph image for every route",
+          "severity": "Medium",
+          "description": "The homepage banner is reused on /supporters and the 404 page, so shares of different pages look identical.",
+          "recommendation": "Add per-route openGraph.images for supporters and future guides.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Each indexable route has a distinct og:image URL that returns 200."
+        },
+        {
+          "title": "OG banner is a 225 KB PNG",
+          "severity": "Low",
+          "description": "Within platform limits but compressible by roughly 40% with quantization or JPEG.",
+          "recommendation": "Ship an optimised PNG or high-quality JPEG at 1200x630; keep PNG/JPEG rather than WebP for crawler compatibility.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "og:image is under 150 KB and still 1200x630."
+        }
+      ]
+    }
+  ],
+  "keyword_opportunities": {
+    "data_source": "WebSearch (zero-paid-tool fallback) + keyword_discover.py",
+    "note": "Monthly search volume, difficulty score and position are unmeasured without a paid keyword tool or GSC; difficulty and opportunity are qualitative SERP inferences.",
+    "items": [
+      {
+        "keyword": "send large files",
+        "cluster": "Large-file transfer",
+        "intent": "Commercial",
+        "est_difficulty": "High",
+        "opportunity": "High",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Create dedicated page",
+        "target_url": "https://airdelivery.site/guide/send-large-files"
+      },
+      {
+        "keyword": "send files without uploading",
+        "cluster": "Privacy",
+        "intent": "Informational",
+        "est_difficulty": "Medium",
+        "opportunity": "High",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Create dedicated page",
+        "target_url": "https://airdelivery.site/guide/p2p-file-sharing"
+      },
+      {
+        "keyword": "p2p file sharing",
+        "cluster": "Core category",
+        "intent": "Informational",
+        "est_difficulty": "High",
+        "opportunity": "High",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Restore and expand",
+        "target_url": "https://airdelivery.site/guide/p2p-file-sharing"
+      },
+      {
+        "keyword": "webrtc file transfer",
+        "cluster": "Core category",
+        "intent": "Informational",
+        "est_difficulty": "Medium",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Create dedicated page",
+        "target_url": "https://airdelivery.site/guide/webrtc-file-transfer"
+      },
+      {
+        "keyword": "airdrop alternative for windows",
+        "cluster": "Alternatives",
+        "intent": "Commercial",
+        "est_difficulty": "High",
+        "opportunity": "High",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Create dedicated page",
+        "target_url": "https://airdelivery.site/alternatives/airdrop"
+      },
+      {
+        "keyword": "wetransfer alternative no sign up",
+        "cluster": "Alternatives",
+        "intent": "Commercial",
+        "est_difficulty": "High",
+        "opportunity": "High",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Create dedicated page",
+        "target_url": "https://airdelivery.site/alternatives/we-transfer"
+      },
+      {
+        "keyword": "pairdrop alternative",
+        "cluster": "Competitor",
+        "intent": "Commercial",
+        "est_difficulty": "Medium",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Create comparison",
+        "target_url": "https://airdelivery.site/vs/pairdrop"
+      },
+      {
+        "keyword": "send files from phone to laptop",
+        "cluster": "Use case",
+        "intent": "Informational",
+        "est_difficulty": "High",
+        "opportunity": "High",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Create dedicated page",
+        "target_url": "https://airdelivery.site/guide/phone-to-laptop"
+      },
+      {
+        "keyword": "file transfer without cloud",
+        "cluster": "Privacy",
+        "intent": "Commercial",
+        "est_difficulty": "Medium",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Create dedicated page",
+        "target_url": "https://airdelivery.site/guide/p2p-file-sharing"
+      },
+      {
+        "keyword": "send files without sign up",
+        "cluster": "Core category",
+        "intent": "Commercial",
+        "est_difficulty": "Medium",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Optimize existing URL",
+        "target_url": "https://airdelivery.site/"
+      },
+      {
+        "keyword": "free file transfer no size limit",
+        "cluster": "Core category",
+        "intent": "Commercial",
+        "est_difficulty": "Medium",
+        "opportunity": "High",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Optimize existing URL",
+        "target_url": "https://airdelivery.site/"
+      },
+      {
+        "keyword": "secure file transfer in browser",
+        "cluster": "Privacy",
+        "intent": "Commercial",
+        "est_difficulty": "Medium",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Create dedicated page",
+        "target_url": "https://airdelivery.site/guide/encrypted-file-transfer"
+      },
+      {
+        "keyword": "how to send a 10gb file",
+        "cluster": "Large-file transfer",
+        "intent": "Informational",
+        "est_difficulty": "Medium",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Create dedicated page",
+        "target_url": "https://airdelivery.site/guide/send-large-files"
+      },
+      {
+        "keyword": "direct file transfer between devices",
+        "cluster": "Core category",
+        "intent": "Informational",
+        "est_difficulty": "Low",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Create dedicated page",
+        "target_url": "https://airdelivery.site/guide/p2p-file-sharing"
+      },
+      {
+        "keyword": "is p2p file sharing safe",
+        "cluster": "Trust",
+        "intent": "Informational",
+        "est_difficulty": "Low",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Create dedicated page",
+        "target_url": "https://airdelivery.site/guide/is-p2p-safe"
+      },
+      {
+        "keyword": "airdrop for android",
+        "cluster": "Alternatives",
+        "intent": "Commercial",
+        "est_difficulty": "High",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Create dedicated page",
+        "target_url": "https://airdelivery.site/alternatives/airdrop"
+      },
+      {
+        "keyword": "transfer files without internet",
+        "cluster": "Use case",
+        "intent": "Informational",
+        "est_difficulty": "Low",
+        "opportunity": "Low",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Add section",
+        "target_url": "https://airdelivery.site/guide/phone-to-laptop"
+      },
+      {
+        "keyword": "snapdrop alternative",
+        "cluster": "Competitor",
+        "intent": "Commercial",
+        "est_difficulty": "Medium",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Create comparison",
+        "target_url": "https://airdelivery.site/alternatives/snapdrop"
+      },
+      {
+        "keyword": "localsend alternative",
+        "cluster": "Competitor",
+        "intent": "Commercial",
+        "est_difficulty": "Medium",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Create comparison",
+        "target_url": "https://airdelivery.site/vs/localsend"
+      },
+      {
+        "keyword": "air delivery file transfer",
+        "cluster": "Brand",
+        "intent": "Navigational",
+        "est_difficulty": "Low",
+        "opportunity": "Low",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Observed top result (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "PAA"
+        ],
+        "recommended_action": "Optimize existing URL",
+        "target_url": "https://airdelivery.site/"
+      }
+    ]
+  },
+  "paa_and_questions": {
+    "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)",
+    "items": [
+      {
+        "question": "Do files get uploaded to a server?",
+        "source_type": "inferred_question",
+        "intent": "Informational",
+        "funnel_stage": "TOFU",
+        "answered_on_site": false,
+        "target_url": "https://airdelivery.site/guide/p2p-file-sharing",
+        "serp_format": "Direct answer block"
+      },
+      {
+        "question": "Is peer-to-peer file transfer safe?",
+        "source_type": "inferred_question",
+        "intent": "Informational",
+        "funnel_stage": "TOFU",
+        "answered_on_site": false,
+        "target_url": "https://airdelivery.site/guide/is-p2p-safe",
+        "serp_format": "Direct answer + encryption explainer"
+      },
+      {
+        "question": "Is there a file size limit?",
+        "source_type": "inferred_question",
+        "intent": "Informational",
+        "funnel_stage": "TOFU",
+        "answered_on_site": false,
+        "target_url": "https://airdelivery.site/guide/send-large-files",
+        "serp_format": "Short answer + table"
+      },
+      {
+        "question": "Can I send a 10 GB file for free?",
+        "source_type": "inferred_question",
+        "intent": "Informational",
+        "funnel_stage": "MOFU",
+        "answered_on_site": false,
+        "target_url": "https://airdelivery.site/guide/send-large-files",
+        "serp_format": "How-to steps"
+      },
+      {
+        "question": "How do I send files from phone to laptop without an app?",
+        "source_type": "inferred_question",
+        "intent": "Informational",
+        "funnel_stage": "MOFU",
+        "answered_on_site": false,
+        "target_url": "https://airdelivery.site/guide/phone-to-laptop",
+        "serp_format": "How-to steps"
+      },
+      {
+        "question": "Does it work if one device is behind a corporate firewall?",
+        "source_type": "inferred_question",
+        "intent": "Informational",
+        "funnel_stage": "MOFU",
+        "answered_on_site": false,
+        "target_url": "https://airdelivery.site/guide/p2p-file-sharing",
+        "serp_format": "Direct answer"
+      },
+      {
+        "question": "What happens if the connection drops mid-transfer?",
+        "source_type": "inferred_question",
+        "intent": "Informational",
+        "funnel_stage": "MOFU",
+        "answered_on_site": false,
+        "target_url": "https://airdelivery.site/guide/send-large-files",
+        "serp_format": "Direct answer"
+      },
+      {
+        "question": "PairDrop vs AirDelivery: which is better?",
+        "source_type": "inferred_question",
+        "intent": "Commercial",
+        "funnel_stage": "BOFU",
+        "answered_on_site": false,
+        "target_url": "https://airdelivery.site/vs/pairdrop",
+        "serp_format": "Comparison table"
+      },
+      {
+        "question": "Is there a WeTransfer alternative with no upload?",
+        "source_type": "inferred_question",
+        "intent": "Commercial",
+        "funnel_stage": "BOFU",
+        "answered_on_site": false,
+        "target_url": "https://airdelivery.site/alternatives/we-transfer",
+        "serp_format": "Comparison table"
+      }
+    ]
+  },
+  "competitor_comparison": {
+    "selection_method": "Top organic results for three category queries (send large files without uploading; webrtc p2p alternatives; airdrop alternative for windows)",
+    "competitors": [
+      "pairdrop.net",
+      "localsend.org",
+      "wormhole.app",
+      "toffeeshare.com",
+      "filepizza.com",
+      "speedyShare.app"
+    ],
+    "dimensions": [
+      {
+        "dimension": "Indexable content pages",
+        "your_site": "1 product page + 1 empty supporters page",
+        "competitors": "5-40 guide, docs and comparison pages",
+        "winner": "Competitors"
+      },
+      {
+        "dimension": "Query-matched H1",
+        "your_site": "\"Drop files here\"",
+        "competitors": "\"Send files without uploading\", \"P2P file sharing explained\"",
+        "winner": "Competitors"
+      },
+      {
+        "dimension": "Comparison content",
+        "your_site": "None",
+        "competitors": "Alternatives and vs pages with tables",
+        "winner": "Competitors"
+      },
+      {
+        "dimension": "Trust explanation",
+        "your_site": "FAQ dropdown, no about page",
+        "competitors": "How-it-works and privacy pages",
+        "winner": "Competitors"
+      },
+      {
+        "dimension": "App UX / speed",
+        "your_site": "Fast single-page app, 92 mobile Lighthouse",
+        "competitors": "Mixed; several are cluttered with ads",
+        "winner": "AirDelivery"
+      }
+    ]
+  },
+  "content_gaps": [
+    {
+      "topic": "P2P file sharing explainer",
+      "gap_type": "Missing page",
+      "funnel_stage": "TOFU",
+      "why_it_matters": "Three of three category SERPs reward explainers; the removed guide already ranked",
+      "recommended_format": "Guide",
+      "priority": "Critical",
+      "effort": "Medium"
+    },
+    {
+      "topic": "Alternatives and comparison pages",
+      "gap_type": "Missing comparison",
+      "funnel_stage": "BOFU",
+      "why_it_matters": "Six of six commercial answers are comparison tables",
+      "recommended_format": "Comparison page",
+      "priority": "Critical",
+      "effort": "Medium"
+    },
+    {
+      "topic": "Send large files how-to",
+      "gap_type": "Missing page",
+      "funnel_stage": "MOFU",
+      "why_it_matters": "Highest-intent query in the category",
+      "recommended_format": "How-to with table",
+      "priority": "High",
+      "effort": "Low"
+    },
+    {
+      "topic": "Phone to laptop transfer",
+      "gap_type": "Missing page",
+      "funnel_stage": "MOFU",
+      "why_it_matters": "Most common real use case in web results",
+      "recommended_format": "How-to with screenshots",
+      "priority": "High",
+      "effort": "Low"
+    },
+    {
+      "topic": "About and trust model",
+      "gap_type": "Missing proof",
+      "funnel_stage": "MOFU",
+      "why_it_matters": "Privacy product with no explanation of who runs it or what the server sees",
+      "recommended_format": "About page",
+      "priority": "High",
+      "effort": "Low"
+    },
+    {
+      "topic": "Dropped connection and resume",
+      "gap_type": "Thin coverage",
+      "funnel_stage": "MOFU",
+      "why_it_matters": "Every competitor page raises the objection; the site answers only tab-close",
+      "recommended_format": "FAQ + section",
+      "priority": "Medium",
+      "effort": "Low"
+    }
+  ],
+  "ai_readiness": {
+    "summary": "AI agents can read the site (no crawler blocks, server-rendered HTML, Lighthouse Agentic Browsing 2/2) but there is almost nothing worth citing and no llms.txt or entity graph to resolve the brand.",
+    "score": 58,
+    "citability_score": 25,
+    "agentic_fraction": "2/2",
+    "llms_txt": "Missing",
+    "crawlers": {
+      "GPTBot": "allowed",
+      "OAI-SearchBot": "allowed",
+      "ChatGPT-User": "allowed",
+      "ClaudeBot": "allowed",
+      "PerplexityBot": "allowed",
+      "Google-Extended": "allowed",
+      "Applebot-Extended": "allowed",
+      "Bytespider": "allowed (star group)"
+    }
+  },
+  "assistant_visibility": {
+    "tested_date": "2026-12-13",
+    "recheck_date": "2027-01-12",
+    "method": "Search & Entity Grounding Check (WebSearch Proxy)",
+    "disclaimer": "Point-in-time directional snapshot from web search, not a live assistant transcript; LLM answers vary by model, session and location.",
+    "queries": [
+      {
+        "query": "AirDelivery airdelivery.site peer to peer file sharing",
+        "query_type": "Brand",
+        "appeared": true,
+        "domain_cited": true,
+        "sources_cited": [
+          "airdelivery.site",
+          "github.com/yjid/airdelivery",
+          "dev.to"
+        ],
+        "factual_errors": "Top result is /guide/p2p-file-sharing, which now returns 404"
+      },
+      {
+        "query": "\"airdelivery\" file transfer review",
+        "query_type": "Brand",
+        "appeared": true,
+        "domain_cited": true,
+        "sources_cited": [
+          "airdelivery.site",
+          "alternativeto.net",
+          "everydev.ai"
+        ],
+        "factual_errors": "Legacy homepage copy still in the index"
+      },
+      {
+        "query": "best way to send large files without uploading to cloud 2026",
+        "query_type": "Category",
+        "appeared": false,
+        "domain_cited": false,
+        "sources_cited": [
+          "shelby-ai.com",
+          "speedyshare.app",
+          "getshared.com",
+          "fast.io"
+        ],
+        "factual_errors": "None"
+      },
+      {
+        "query": "webrtc file transfer browser p2p alternatives pairdrop localsend wormhole",
+        "query_type": "Category",
+        "appeared": false,
+        "domain_cited": false,
+        "sources_cited": [
+          "pairdrop.net",
+          "localsend.org",
+          "dashbeam.net",
+          "perkoon.com"
+        ],
+        "factual_errors": "None"
+      },
+      {
+        "query": "send files from phone to laptop without app or account",
+        "query_type": "Use-Case",
+        "appeared": false,
+        "domain_cited": false,
+        "sources_cited": [
+          "github.com/simplefysakib",
+          "justdrop.ai",
+          "localsend.org"
+        ],
+        "factual_errors": "None"
+      },
+      {
+        "query": "airdrop alternative for windows and android browser",
+        "query_type": "Use-Case",
+        "appeared": false,
+        "domain_cited": false,
+        "sources_cited": [
+          "swiftclip.io",
+          "transp2p.com",
+          "zippit.io",
+          "pairdrop.net"
+        ],
+        "factual_errors": "None"
+      }
+    ]
+  },
+  "offsite_entity": {
+    "canonical_name": "AirDelivery",
+    "alternate_names": [
+      "Air Delivery",
+      "airdelivery.site",
+      "AirDelivery (Monorepo)"
+    ],
+    "profiles": [
+      {
+        "platform": "X",
+        "url": "https://x.com/imgochi",
+        "links_to_site": false,
+        "name_match": "Split",
+        "facts_status": "Aligned",
+        "notes": "Add the site to the profile link field"
+      },
+      {
+        "platform": "GitHub",
+        "url": "https://github.com/yjid/airdelivery",
+        "links_to_site": true,
+        "name_match": "Exact",
+        "facts_status": "Stale",
+        "notes": "README describes packages/frontend and packages/backend; repo is apps/web + services/signaling + libs/protocol"
+      },
+      {
+        "platform": "Blog",
+        "url": "https://www.yashjangid.dev/blog/airdelivery-p2p-file-sharing",
+        "links_to_site": true,
+        "name_match": "Exact",
+        "facts_status": "Aligned",
+        "notes": "Best existing E-E-A-T asset; link it from /about"
+      },
+      {
+        "platform": "Directory",
+        "url": "https://alternativeto.net/software/air-delivery/about",
+        "links_to_site": true,
+        "name_match": "Split",
+        "facts_status": "Aligned",
+        "notes": "Use the exact name AirDelivery"
+      },
+      {
+        "platform": "Directory",
+        "url": "https://www.everydev.ai/developers/yash-jangid",
+        "links_to_site": true,
+        "name_match": "Exact",
+        "facts_status": "Aligned",
+        "notes": "Repeats 300K+ visitors; a source for the on-page claim"
+      }
+    ],
+    "fact_contradictions": [
+      "Brand is written AirDelivery on site and Air Delivery in the terms modal, GitHub README and some listings",
+      "GitHub README documents packages/* while the repo uses apps/web, services/signaling and libs/protocol",
+      "The indexed /guide/p2p-file-sharing URL returns 404"
+    ]
+  },
+  "fix_kit": {
+    "fixes_dir": "fixes/",
+    "unconfirmed_facts": [
+      "TO CONFIRM: exact launch year (2024 implied by the Oct 2024 DEV.to post; foundingDate omitted from JSON-LD)",
+      "TO CONFIRM: what \"300K+ people\" counts (visitors, users or sessions) and the source URL",
+      "TO CONFIRM: canonical X and GitHub account URLs for sameAs",
+      "TO CONFIRM: whether /guide/p2p-file-sharing and /why-ads will be rebuilt or permanently retired"
+    ],
+    "files": [
+      {
+        "filename": "01-organization-schema.jsonld",
+        "type": "jsonld",
+        "title": "Organization + WebSite JSON-LD",
+        "target": "Homepage head (layout.tsx)",
+        "impact": "High",
+        "effort": "Low",
+        "ready_to_paste": true
+      },
+      {
+        "filename": "02-software-application-schema.jsonld",
+        "type": "jsonld",
+        "title": "SoftwareApplication JSON-LD",
+        "target": "Homepage head (layout.tsx)",
+        "impact": "High",
+        "effort": "Low",
+        "ready_to_paste": true
+      },
+      {
+        "filename": "03-robots.txt",
+        "type": "txt",
+        "title": "robots.txt with explicit AI agent groups",
+        "target": "apps/web/public/robots.txt",
+        "impact": "Medium",
+        "effort": "Low",
+        "ready_to_paste": true
+      },
+      {
+        "filename": "llms.txt",
+        "type": "txt",
+        "title": "llms.txt site summary",
+        "target": "apps/web/public/llms.txt",
+        "impact": "Medium",
+        "effort": "Low",
+        "ready_to_paste": true
+      },
+      {
+        "filename": "04-titles-and-descriptions.csv",
+        "type": "csv",
+        "title": "Title and description rewrites",
+        "target": "Route metadata exports",
+        "impact": "High",
+        "effort": "Low",
+        "ready_to_paste": false
+      },
+      {
+        "filename": "05-copy-and-offsite.md",
+        "type": "md",
+        "title": "On-page content, trust pages and off-site edits",
+        "target": "Homepage, /about, /terms, profiles",
+        "impact": "High",
+        "effort": "Medium",
+        "ready_to_paste": false
+      }
+    ]
+  },
+  "supplementary": {
+    "backlinks": {
+      "commoncrawl_release": "cc-main-2026-sep-oct-nov",
+      "in_crawl": true,
+      "pagerank": 1.0046802809599112e-08,
+      "pagerank_rank": 4061538,
+      "harmonic_centrality_rank": 2137714,
+      "n_hosts": 1,
+      "verified_referrers": [
+        "github.com/yjid/airdelivery",
+        "yashjangid.dev",
+        "dev.to/gochistuff",
+        "alternativeto.net",
+        "everydev.ai"
+      ],
+      "moz_or_bing": "not configured"
+    },
+    "sxo": {
+      "page_type": "Transactional app page for informational/commercial queries",
+      "brand_queries_served": true,
+      "category_queries_served": false,
+      "persona_avg_score": 2.3
+    },
+    "visual_mobile": {
+      "desktop_screenshot": "screenshots/desktop.png",
+      "mobile_screenshot": "screenshots/mobile.png",
+      "viewport_meta": true,
+      "horizontal_scroll": false,
+      "above_fold_cta": true,
+      "contrast_failures": "muted zinc-500 text on light background"
+    }
+  },
+  "limitations": [
+    "No GSC, GA4, CrUX, DataForSEO or Moz credentials: traffic, field CWV and measured keyword data are unavailable",
+    "PageSpeed Insights quota was exhausted (HTTP 429); performance numbers are local Lighthouse lab runs",
+    "Crawl covered 3 URLs (1 HTML page of content plus a 404 artifact); site-wide counts are exact because the site is tiny",
+    "Keyword volumes and positions are unmeasured; rankings are qualitative WebSearch observations",
+    "Screenshots were captured at domcontentloaded + 5s because the signaling WebSocket prevents a load-event wait"
+  ],
+  "recheck": {
+    "target_date": "2027-01-12",
+    "checks": [
+      "Re-run the six grounding queries and record whether any non-brand query returns airdelivery.site",
+      "Confirm one canonical, one title and one robots directive per route with curl",
+      "Rich Results Test: Organization, WebSite, SoftwareApplication present; HowTo absent; logo is 512x512",
+      "Search Console: request indexing for the restored guide and /supporters after the canonical fix",
+      "Lighthouse mobile: LCP under 2.5s, Speed Index under 3.4s, unused JS under 50 KiB",
+      "Confirm /guide/p2p-file-sharing returns 200 or 301 and the stale SERP entry resolves"
+    ]
+  },
+  "action_plan": {
+    "phases": [
+      {
+        "name": "Phase 1: Critical Fixes",
+        "timeframe": "Days 1-7",
+        "items": [
+          "Remove duplicate head tags; fix 404 metadata",
+          "Self-canonical /supporters and update sitemap; noindex while empty",
+          "Remove HowTo; replace Organization and SoftwareApplication JSON-LD",
+          "Restore or 301 /guide/p2p-file-sharing and /why-ads",
+          "Move How-it-works and FAQ copy on-page with H2/H3"
+        ]
+      },
+      {
+        "name": "Phase 2: High-Impact Improvements",
+        "timeframe": "Weeks 2-3",
+        "items": [
+          "Publish /guide/p2p-file-sharing expanded to 2,000+ words",
+          "Publish /guide/send-large-files and /guide/phone-to-laptop",
+          "Publish /about, /terms and /privacy",
+          "Ship llms.txt, robots AI groups, per-route OG images",
+          "Trim description, align title, add contextual internal links"
+        ]
+      },
+      {
+        "name": "Phase 3: Content & Authority",
+        "timeframe": "Month 2",
+        "items": [
+          "Publish /alternatives/airdrop, /alternatives/we-transfer, /vs/pairdrop",
+          "Refresh GitHub README and repo website field; update listings",
+          "Pitch the guide to open-source/P2P roundups",
+          "Reduce first-load JS and fix mobile LCP/Speed Index"
+        ]
+      },
+      {
+        "name": "Phase 4: Monitoring & Iteration",
+        "timeframe": "Ongoing",
+        "items": [
+          "Run the 30-day recheck protocol on 2027-01-12",
+          "Track indexed pages and brand vs non-brand impressions in GSC",
+          "Add one comparison or guide page per month from the cluster plan"
+        ]
+      }
+    ]
+  },
+  "artifacts": {
+    "findings_dir": "findings/",
+    "screenshots_dir": "screenshots/",
+    "fixes_dir": "fixes/"
+  }
+}

@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 
-import { createSHA256 } from 'hash-wasm';
+import { createBLAKE3 } from 'hash-wasm';
 
 type HashRequest = { id: number; blob: Blob };
 
@@ -10,7 +10,7 @@ self.onmessage = async (event: MessageEvent<HashRequest>) => {
   const { id, blob } = event.data;
 
   try {
-    const hasher = await createSHA256();
+    const hasher = await createBLAKE3();
     hasher.init();
     const reader = blob.stream().getReader();
 

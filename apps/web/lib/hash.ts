@@ -43,8 +43,8 @@ function getWorker(): Worker | null {
 }
 
 async function hashOnMainThread(blob: Blob): Promise<string> {
-  const { createSHA256 } = await import('hash-wasm');
-  const hasher = await createSHA256();
+  const { createBLAKE3 } = await import('hash-wasm');
+  const hasher = await createBLAKE3();
   hasher.init();
   const reader = blob.stream().getReader();
 
@@ -58,9 +58,11 @@ async function hashOnMainThread(blob: Blob): Promise<string> {
 }
 
 /**
- * SHA-256 that never reads a Blob on the main thread when a Worker is
- * available. Returns undefined on failure so a transfer can still complete
- * (shown as "unverified" instead of silently claiming integrity).
+ * BLAKE3 that never reads a Blob on the main thread when a Worker is
+ * available. BLAKE3 is several times faster than SHA-256, so the digest is
+ * ready sooner after the last byte. Returns undefined on failure so a transfer
+ * can still complete (shown as "unverified" instead of silently claiming
+ * integrity).
  */
 export async function hashBlob(blob: Blob): Promise<string | undefined> {
   const active = getWorker();

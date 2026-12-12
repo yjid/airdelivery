@@ -30,13 +30,7 @@ import type { ConnectionInfo } from '@/lib/peer';
 import type { LocalNetworkPermission } from '@/hooks/useLocalNetworkPermission';
 import { formatBytes, formatEta, formatSpeed } from '@/lib/format';
 import { Switch } from '@/components/ui/switch';
-import {
-  clearSaveDirectory,
-  hasSaveDirectory,
-  requestSaveDirectory,
-  saveDirectoryName,
-  supportsFSAccess,
-} from '@/lib/fsAccess';
+import { useSaveDirectory } from '@/hooks/useSaveDirectory';
 import RoomPanel from './room-panel';
 import { Action } from './ui';
 
@@ -100,10 +94,12 @@ export default function TransferView({
   onClear: () => void;
   onLeave: () => void;
 }) {
-  const [savedTo, setSavedTo] = useState<string | null>(
-    hasSaveDirectory() ? saveDirectoryName() : null,
-  );
-  const [fsSupported] = useState(() => supportsFSAccess());
+  const {
+    name: savedTo,
+    supported: fsSupported,
+    choose: chooseSaveFolder,
+    clear,
+  } = useSaveDirectory();
   const [receiveSettingsOpen, setReceiveSettingsOpen] = useState(false);
   const [activeDirection, setActiveDirection] = useState<'send' | 'receive'>(() =>
     queue.length > 0 ? 'send' : 'receive',
@@ -164,62 +160,70 @@ export default function TransferView({
   return (
     <div className="relative h-full min-h-0 w-full overflow-hidden">
       <div className="flex h-full min-h-0 items-center justify-center px-0 pt-0 pb-0 sm:-translate-y-3 sm:px-5 sm:pt-1 sm:pb-12">
-        <RoomPanel remoteName={remoteName} connection={connection} permission={permission} wide>
-          <div
-            role="tablist"
-            aria-label="Transfer direction"
-            className="mb-3 grid shrink-0 grid-cols-2 rounded-xl bg-black/[0.05] p-1 dark:bg-white/[0.06]"
-          >
-            <button
-              type="button"
-              id="sending-tab"
-              role="tab"
-              aria-selected={activeDirection === 'send'}
-              aria-controls="transfer-tab-panel"
-              onClick={() => setActiveDirection('send')}
-              className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition ${
-                activeDirection === 'send'
-                  ? 'bg-cobalt text-white shadow-sm'
-                  : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100'
-              }`}
-            >
-              Sending
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
-                  activeDirection === 'send'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-black/[0.06] dark:bg-white/[0.08]'
-                }`}
+        <RoomPanel
+          remoteName={remoteName}
+          connection={connection}
+          permission={permission}
+          wide
+          toolbar={
+            <div className="mt-3 w-[calc(100%-1rem)] self-center sm:w-full sm:max-w-md">
+              <div
+                role="tablist"
+                aria-label="Transfer direction"
+                className="grid shrink-0 grid-cols-2 rounded-xl bg-black/[0.05] p-1 dark:bg-white/[0.06]"
               >
-                {queue.length}
-              </span>
-            </button>
-            <button
-              type="button"
-              id="receiving-tab"
-              role="tab"
-              aria-selected={activeDirection === 'receive'}
-              aria-controls="transfer-tab-panel"
-              onClick={() => setActiveDirection('receive')}
-              className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition ${
-                activeDirection === 'receive'
-                  ? 'bg-cobalt text-white shadow-sm'
-                  : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100'
-              }`}
-            >
-              Receiving
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
-                  activeDirection === 'receive'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-black/[0.06] dark:bg-white/[0.08]'
-                }`}
-              >
-                {recvQueue.length}
-              </span>
-            </button>
-          </div>
-
+                <button
+                  type="button"
+                  id="sending-tab"
+                  role="tab"
+                  aria-selected={activeDirection === 'send'}
+                  aria-controls="transfer-tab-panel"
+                  onClick={() => setActiveDirection('send')}
+                  className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition ${
+                    activeDirection === 'send'
+                      ? 'bg-cobalt text-white shadow-sm'
+                      : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100'
+                  }`}
+                >
+                  Sending
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
+                      activeDirection === 'send'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-black/[0.06] dark:bg-white/[0.08]'
+                    }`}
+                  >
+                    {queue.length}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  id="receiving-tab"
+                  role="tab"
+                  aria-selected={activeDirection === 'receive'}
+                  aria-controls="transfer-tab-panel"
+                  onClick={() => setActiveDirection('receive')}
+                  className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition ${
+                    activeDirection === 'receive'
+                      ? 'bg-cobalt text-white shadow-sm'
+                      : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100'
+                  }`}
+                >
+                  Receiving
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
+                      activeDirection === 'receive'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-black/[0.06] dark:bg-white/[0.08]'
+                    }`}
+                  >
+                    {recvQueue.length}
+                  </span>
+                </button>
+              </div>
+            </div>
+          }
+        >
           <section
             role="tabpanel"
             id="transfer-tab-panel"
@@ -360,12 +364,8 @@ export default function TransferView({
                 <button
                   type="button"
                   onClick={async () => {
-                    if (savedTo) {
-                      clearSaveDirectory();
-                      setSavedTo(null);
-                    } else {
-                      setSavedTo(await requestSaveDirectory());
-                    }
+                    if (savedTo) clear();
+                    else await chooseSaveFolder();
                   }}
                   className="inline-flex w-fit items-center gap-1.5 rounded-full bg-cobalt/10 px-3 py-1.5 text-cobalt transition hover:bg-cobalt/15"
                 >

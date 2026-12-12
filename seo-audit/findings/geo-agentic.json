@@ -1,0 +1,49 @@
+{
+  "category": "AI Search Readiness",
+  "generated_at": "2026-12-13",
+  "score": 58,
+  "weight": 10,
+  "what_works": [
+    "AI crawlers are not blocked; robots.txt allows all agents and HTTP 404s are honest",
+    "Lighthouse Agentic Browsing 2/2 on mobile and desktop; accessibility tree well-formed",
+    "Content is server-rendered, so agents read it without executing JavaScript"
+  ],
+  "findings": [
+    {
+      "title": "No llms.txt",
+      "severity": "Medium",
+      "description": "/llms.txt and /llms-full.txt return 404, so answer engines must scrape the app shell for a site summary.",
+      "recommendation": "Publish fixes/llms.txt and keep it in sync with new pages.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "https://airdelivery.site/llms.txt returns 200 text/plain with the current page list."
+    },
+    {
+      "title": "Nothing on the site is citable",
+      "severity": "Critical",
+      "description": "With 66 words of body content and no guide or comparison URL, the site never appeared for category or use-case queries in the grounding check; listicles owned all six answers.",
+      "recommendation": "Publish the guide and comparison pages with answer-first paragraphs that assistants can quote.",
+      "effort": "High",
+      "surface": "Codebase/CMS",
+      "verify_check": "Re-run the six grounding queries after 30 days; at least one non-brand query returns the site."
+    },
+    {
+      "title": "Entity is thin and inconsistently named",
+      "severity": "High",
+      "description": "The brand appears as AirDelivery and Air Delivery; Organization.sameAs has one entry; GitHub is not linked from the schema or an About page; the GitHub README still describes packages/frontend and packages/backend.",
+      "recommendation": "Standardise the name, add sameAs to GitHub and the author site, publish /about, and refresh the README structure.",
+      "effort": "Medium",
+      "surface": "Off-Site Accounts",
+      "verify_check": "All profiles use the same name and link to the site; the README matches the current repo layout."
+    },
+    {
+      "title": "No markdown delivery or WebMCP tools",
+      "severity": "Low",
+      "description": "Accept: text/markdown returns HTML and no WebMCP tools are registered, so agents can read but not act.",
+      "recommendation": "Optional: serve markdown for guide pages; revisit WebMCP only if agentic transfers become a goal.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "Optional check: text/markdown returns a text/markdown response for guide URLs."
+    }
+  ]
+}

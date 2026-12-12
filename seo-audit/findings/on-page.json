@@ -1,0 +1,58 @@
+{
+  "category": "On-Page SEO",
+  "generated_at": "2026-12-13",
+  "score": 45,
+  "weight": 20,
+  "what_works": [
+    "One H1, lang=en, viewport present, no heading-level skips",
+    "Open Graph and Twitter cards complete, including 1200x630 image and alt text",
+    "Descriptive anchor text; no mixed content; no http links on HTTPS"
+  ],
+  "findings": [
+    {
+      "title": "H1 and title target no query",
+      "severity": "High",
+      "description": "The only H1 is \"Drop files here\" and title_relevance is 0.0: the title and the page text share no meaningful terms. No H2 or H3 exists in <main>.",
+      "recommendation": "Keep the H1 but add H2 sections that name the category (\"How AirDelivery sends files\", \"File sharing questions\") and align the title with the job to be done.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "page_checks title_relevance rises above 0 and <main> contains at least three H2s."
+    },
+    {
+      "title": "Meta description is 182 characters",
+      "severity": "Medium",
+      "description": "The description exceeds the roughly 160-character display limit, so the differentiating clause is truncated in results.",
+      "recommendation": "Use the 150-character description from fixes/04-titles-and-descriptions.csv.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "Description length is between 120 and 160 characters."
+    },
+    {
+      "title": "FAQ and how-it-works copy has no heading structure",
+      "severity": "High",
+      "description": "Section titles are styled <p> elements and questions are <summary> inside a nav dropdown, leaving the document outline as a single H1.",
+      "recommendation": "Promote section titles to H2 and each question to H3 where the content is rendered on-page.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "The accessibility/SEO outline shows H1 > H2 > H3 on the homepage."
+    },
+    {
+      "title": "No contextual internal links",
+      "severity": "Medium",
+      "description": "The only internal page link is the footer Supporters link; there is no hub, related-links block or breadcrumb.",
+      "recommendation": "Link each guide from the homepage and from related FAQ answers with descriptive anchors.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "Homepage contains at least three contextual internal links to content pages."
+    },
+    {
+      "title": "Redundant meta keywords",
+      "severity": "Low",
+      "description": "A 20-term keywords array is emitted; Google ignores it and it only exposes the target list.",
+      "recommendation": "Remove metadata.keywords.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "No meta name=keywords tag in the rendered head."
+    }
+  ]
+}

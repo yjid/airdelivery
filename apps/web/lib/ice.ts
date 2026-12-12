@@ -1,11 +1,13 @@
 import type { IceServer } from '@airdelivery/protocol';
 
 /**
- * How long ICE gets to find a direct (host/STUN) path before TURN is added.
- * Giving mDNS + NAT hairpin a head start avoids nominating a relay pair just
- * because it answered first.
+ * How long relay candidates are held back while ICE tries a direct
+ * (host/STUN) path. TURN is gathered from the start, so releasing these
+ * candidates later only costs a trickle — no second ICE gathering pass or
+ * renegotiation. Keeping the window short makes relay-only networks connect
+ * faster without letting a relay pair win on a working direct network.
  */
-export const TURN_FALLBACK_DELAY_MS = 4000;
+export const TURN_FALLBACK_DELAY_MS = 3000;
 
 export function serverUrls(server: IceServer): string[] {
   return Array.isArray(server.urls) ? server.urls : [server.urls];

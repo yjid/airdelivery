@@ -20,15 +20,18 @@ bun dev
 
 ## Key files
 
-| File | Purpose |
-|---|---|
-| `lib/signaling.ts` | typed WebSocket client, reconnect, session persistence |
-| `lib/peer.ts` | perfect negotiation, ICE restart, channels, stats |
-| `hooks/useFileTransfer.ts` | framing, backpressure, hashing, receive targets |
-| `lib/receiveTarget.ts` | FSA / OPFS / memory sinks |
-| `lib/hash.ts` + `workers/hash.worker.ts` | worker-side SHA-256 |
-| `lib/nearby.ts` | same-network Fast connect presence |
-| `components/workspace.tsx` | state machine and shared drop handlers |
-| `components/drop/*` | drop lobby, connected and transfer views |
-| `components/drop/dither-background.tsx` | Paper Shaders animated dither canvas |
-| `lib/faq.ts` | header dropdown content and JSON-LD source |
+| File                                                 | Purpose                                                |
+| ---------------------------------------------------- | ------------------------------------------------------ |
+| `lib/signaling.ts`                                   | typed WebSocket client, reconnect, session persistence |
+| `lib/peer.ts`                                        | perfect negotiation, ICE restart, channels, stats      |
+| `hooks/useFileTransfer.ts`                           | framing, backpressure, hashing, receive targets        |
+| `lib/receiveTarget.ts`                               | FSA / OPFS / memory sinks                              |
+| `lib/hash.ts` + `workers/hash.worker.ts`             | worker-side BLAKE3                                     |
+| `lib/networkAdvice.ts` + `hooks/useNetworkAdvice.ts` | prioritized connection/performance tips                |
+| `lib/fsAccess.ts` + `hooks/useSaveDirectory.ts`      | shared save-folder state                               |
+| `hooks/useWakeLock.ts`                               | keeps mobile screens awake during transfers            |
+| `lib/nearby.ts`                                      | same-network Fast connect presence                     |
+| `components/workspace.tsx`                           | state machine and shared drop handlers                 |
+| `components/drop/*`                                  | drop lobby, connected and transfer views               |
+| `components/drop/dither-background.tsx`              | Paper Shaders animated dither canvas                   |
+| `lib/faq.ts`                                         | header dropdown content and JSON-LD source             |

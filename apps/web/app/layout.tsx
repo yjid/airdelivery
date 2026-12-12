@@ -6,7 +6,6 @@ import { Analytics } from '@vercel/analytics/next';
 import Script from 'next/script';
 import FooterStrip from '@/components/footer';
 import Providers from './providers';
-import { faqs, howToSteps } from '@/lib/faq';
 
 const inter = Inter({
   variable: '--font-sans',
@@ -18,45 +17,22 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
+const DESCRIPTION =
+  'Send files and folders straight between browsers over encrypted WebRTC. No uploads, no accounts, no size limits. Free, open source, works on any device.';
+
 export const metadata: Metadata = {
-  title: {
-    default: 'AirDelivery — Direct, private file sharing',
-    template: '%s | AirDelivery',
-  },
-  description:
-    'Send files and folders directly between browsers with WebRTC. No uploads, no accounts, no artificial size limits. Direct when possible, encrypted TURN relay when NAT gets in the way.',
+  // Titles are set per route: the root layout must not emit one, or the
+  // built-in 404 page renders a second <title> tag. The brand suffix is part
+  // of each route's title string.
+  description: DESCRIPTION,
   applicationName: 'AirDelivery',
   authors: [{ name: 'Yash Jangid', url: 'https://x.com/imgochi' }],
-  keywords: [
-    'send large files',
-    'free file sharing',
-    'peer to peer file sharing',
-    'p2p file transfer',
-    'web based file sharing',
-    'no signup file transfer',
-    'encrypted file sharing',
-    'direct browser file sharing',
-    'large file transfer online',
-    'webrtc file transfer',
-    'instant file sharing',
-    'secure p2p file transfer',
-    'file sharing without upload',
-    'open source',
-    'airdrop alternative',
-    'sharedrop alternative',
-    'file transfer without cloud',
-    'anonymous file sharing',
-    'fast browser file transfer',
-    'p2p file transfer no limits',
-    'send files peer to peer',
-  ],
-
+  creator: 'Yash Jangid',
   metadataBase: new URL('https://airdelivery.site'),
   openGraph: {
-    title: 'AirDelivery — Direct, private file sharing',
-    description:
-      'Send files and folders directly between browsers with WebRTC. No uploads, no accounts, no artificial size limits. Direct when possible, encrypted TURN relay when NAT gets in the way.',
-    url: 'https://airdelivery.site',
+    title: 'AirDelivery — Send Files Directly, No Uploads, No Limits',
+    description: DESCRIPTION,
+    url: 'https://airdelivery.site/',
     siteName: 'AirDelivery',
     images: [
       {
@@ -71,7 +47,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'AirDelivery — Direct, private file sharing',
+    title: 'AirDelivery — Send Files Directly, No Uploads, No Limits',
     description:
       'Direct browser-to-browser transfer with WebRTC. No uploads, no accounts, checksum-verified files.',
     images: ['/og-banner.png'],
@@ -83,13 +59,6 @@ export const metadata: Metadata = {
     apple: '/icons/apple.png',
   },
   manifest: '/manifest.json',
-  robots: {
-    index: true,
-    follow: true,
-  },
-  alternates: {
-    canonical: 'https://airdelivery.site',
-  },
 };
 
 export const viewport = {
@@ -98,91 +67,18 @@ export const viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  // JSON-LD structured data kept identical to original
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'WebSite',
-        '@id': 'https://airdelivery.site/#website',
-        url: 'https://airdelivery.site/',
-        name: 'AirDelivery',
-        description: 'p2p file sharing with no size limits, no cloud, end‑to‑end encryption.',
-        publisher: {
-          '@id': 'https://airdelivery.site/#organization',
-        },
-        logo: {
-          '@type': 'ImageObject',
-          url: 'https://airdelivery.site/icons/192.png',
-        },
-      },
-      {
-        '@type': 'Organization',
-        '@id': 'https://airdelivery.site/#organization',
-        name: 'AirDelivery',
-        url: 'https://airdelivery.site/',
-        logo: {
-          '@type': 'ImageObject',
-          url: 'https://airdelivery.site/favicon.ico',
-        },
-        sameAs: ['https://x.com/imgochi'],
-      },
-      {
-        '@type': 'SoftwareApplication',
-        name: 'AirDelivery',
-        operatingSystem: 'All',
-        applicationCategory: 'WebApplication',
-        browserRequirements: 'Requires JavaScript',
-        url: 'https://airdelivery.site/',
-        description:
-          'Free peer-to-peer file sharing tool using secure direct browser connections. No upload, no sign-up, just send.',
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-      },
-      {
-        '@type': 'FAQPage',
-        mainEntity: faqs.map((faq) => ({
-          '@type': 'Question',
-          name: faq.q,
-          acceptedAnswer: { '@type': 'Answer', text: faq.a },
-        })),
-      },
-      {
-        '@type': 'HowTo',
-        name: 'How to send files with AirDelivery',
-        description:
-          'Send files directly between two browsers over an encrypted peer-to-peer connection.',
-        totalTime: 'PT1M',
-        step: howToSteps.map((step, index) => ({
-          '@type': 'HowToStep',
-          position: index + 1,
-          name: step.name,
-          text: step.text,
-        })),
-      },
-    ],
-  };
-
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <meta charSet="utf-8" />
-        <meta itemProp="image" content="https://airdelivery.site/icons/512.png" />
-
+        {/* Runs before first paint so the default dark theme never flashes light. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var s=localStorage.getItem('theme');var d=s?s==='dark':true;var r=document.documentElement;r.classList.toggle('dark',d);r.classList.toggle('light',!d);r.style.colorScheme=d?'dark':'light';}catch(e){document.documentElement.classList.add('dark');}})();`,
+          }}
+        />
         {/* PWA & Performance Hints */}
         <meta name="theme-color" content="#f97316" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="author" content="Yash Jangid" />
-        <link rel="canonical" href="https://airdelivery.site" />
-        <link rel="icon" href="/favicon.ico" />
-
-        <link rel="manifest" href="/manifest.json" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
       </head>
 
       <body
@@ -193,6 +89,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <Header />
             {children}
             <FooterStrip />
+            <div className="boot-veil" aria-hidden />
           </div>
         </Providers>
 

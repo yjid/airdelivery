@@ -1,0 +1,68 @@
+Capturing desktop screenshot...
+  [FAIL] Failed: Page load timed out after 30000ms
+Capturing laptop screenshot...
+  [FAIL] Failed: Page load timed out after 30000ms
+Capturing tablet screenshot...
+  [FAIL] Failed: Page load timed out after 30000ms
+Capturing mobile screenshot...
+  [FAIL] Failed: Page load timed out after 30000ms
+{
+  "captures": [
+    {
+      "url": "https://airdelivery.site",
+      "output": "/tmp/opencode/airdelivery.site-audit/screenshots/airdelivery_site_desktop.png",
+      "viewport": "desktop",
+      "success": false,
+      "sandbox": true,
+      "error": "Page load timed out after 30000ms",
+      "full_page": false,
+      "scroll_through": null,
+      "scroll_timed_out": false,
+      "settle": null,
+      "hide_overlays": false,
+      "overlays_hidden": null
+    },
+    {
+      "url": "https://airdelivery.site",
+      "output": "/tmp/opencode/airdelivery.site-audit/screenshots/airdelivery_site_laptop.png",
+      "viewport": "laptop",
+      "success": false,
+      "sandbox": true,
+      "error": "Page load timed out after 30000ms",
+      "full_page": false,
+      "scroll_through": null,
+      "scroll_timed_out": false,
+      "settle": null,
+      "hide_overlays": false,
+      "overlays_hidden": null
+    },
+    {
+      "url": "https://airdelivery.site",
+      "output": "/tmp/opencode/airdelivery.site-audit/screenshots/airdelivery_site_tablet.png",
+      "viewport": "tablet",
+      "success": false,
+      "sandbox": true,
+      "error": "Page load timed out after 30000ms",
+      "full_page": false,
+      "scroll_through": null,
+      "scroll_timed_out": false,
+      "settle": null,
+      "hide_overlays": false,
+      "overlays_hidden": null
+    },
+    {
+      "url": "https://airdelivery.site",
+      "output": "/tmp/opencode/airdelivery.site-audit/screenshots/airdelivery_site_mobile.png",
+      "viewport": "mobile",
+      "success": false,
+      "sandbox": true,
+      "error": "Page load timed out after 30000ms",
+      "full_page": false,
+      "scroll_through": null,
+      "scroll_timed_out": false,
+      "settle": null,
+      "hide_overlays": false,
+      "overlays_hidden": null
+    }
+  ]
+}

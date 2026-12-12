@@ -12,10 +12,11 @@ import {
   createReceiveTarget,
   type ReceiveTarget,
 } from '@/lib/receiveTarget';
+import { sendWindowForRtt } from '@/lib/sendWindow';
 
-const HIGH_WATER = 4 * 1024 * 1024;
-const LOW_WATER = 1 * 1024 * 1024;
 const PROGRESS_MS = 150;
+const LOW_WATER = 2 * 1024 * 1024;
+const WRITE_BATCH_BYTES = 4 * 1024 * 1024;
 const MAX_ORPHAN_FRAMES = 64;
 const MAX_THUMBNAIL_LENGTH = 32 * 1024;
 
@@ -117,9 +118,14 @@ function randomStreamId(): number {
   return value || 1;
 }
 
-async function waitForDrain(channel: RTCDataChannel): Promise<void> {
-  while (channel.readyState === 'open' && channel.bufferedAmount > HIGH_WATER) {
-    channel.bufferedAmountLowThreshold = LOW_WATER;
+async function waitForDrain(channel: RTCDataChannel, highWater: number): Promise<void> {
+  // Refill as soon as the queue is three-quarters drained instead of letting
+  // it fall to a quarter. For a file transfer, keeping the SCTP pipe busy
+  // matters more than a few MB of extra latency.
+  const lowWater = Math.max(2 * 1024 * 1024, Math.floor(highWater * 0.75));
+
+  while (channel.readyState === 'open' && channel.bufferedAmount > highWater) {
+    channel.bufferedAmountLowThreshold = lowWater;
 
     await new Promise<void>((resolve) => {
       let settled = false;
@@ -156,8 +162,9 @@ function clickDownload(url: string, filename: string) {
 export function useFileTransfer(
   dataChannel: RTCDataChannel | null,
   controlChannel: RTCDataChannel | null,
-  onConnectionLost?: () => void,
+  options: { onConnectionLost?: () => void; rttMs?: number } = {},
 ) {
+  const { onConnectionLost, rttMs } = options;
   const [queue, setQueue] = useState<SendTransfer[]>([]);
   const [recvQueue, setRecvQueue] = useState<RecvTransfer[]>([]);
   const [autoDownload, setAutoDownload] = useState(false);
@@ -186,7 +193,9 @@ export function useFileTransfer(
   const usedStreamIds = useRef<Set<number>>(new Set());
   const handleMessageRef = useRef<(event: MessageEvent) => void>(() => undefined);
   const onConnectionLostRef = useRef(onConnectionLost);
+  const highWaterRef = useRef(sendWindowForRtt(rttMs));
 
+  highWaterRef.current = sendWindowForRtt(rttMs);
   dataRef.current = dataChannel;
   controlRef.current = controlChannel;
   autoDownloadRef.current = autoDownload;
@@ -283,7 +292,7 @@ export function useFileTransfer(
               if (control.canceled) throw new CanceledError();
             }
 
-            await waitForDrain(channel);
+            await waitForDrain(channel, highWaterRef.current);
             if (channel.readyState !== 'open') throw new Error('Connection closed');
 
             const end = Math.min(cursor + chunkSize, value.byteLength);
@@ -455,29 +464,75 @@ export function useFileTransfer(
       if (record.writing || !record.target) return;
       record.writing = true;
 
+      const target = record.target;
+      // Blob/memory writes are cheap and already copy; disk-backed targets do
+      // better with fewer, larger writes.
+      const batchWrites = target.kind !== 'memory';
+      let pending: Uint8Array[] = [];
+      let pendingBytes = 0;
+
+      const bumpProgress = (queued = 0) => {
+        const now = Date.now();
+        if (now - record.lastProgress <= PROGRESS_MS) return;
+        record.lastProgress = now;
+        const received = Math.min(record.size, record.received + queued);
+        updateRecv(record.transferId, {
+          received,
+          progress: Math.min(99, Math.round((received / record.size) * 100)),
+          status: 'receiving',
+        });
+      };
+
+      const commit = async (chunk: Uint8Array, bytes: number) => {
+        await target.writer.write(chunk);
+        record.received += bytes;
+        statsRef.current.received += bytes;
+        statsRef.current.receivedWindow += bytes;
+        bumpProgress();
+      };
+
+      const flush = async () => {
+        if (pendingBytes === 0) return;
+
+        let chunk: Uint8Array;
+        if (pending.length === 1) {
+          chunk = pending[0]!;
+        } else {
+          chunk = new Uint8Array(pendingBytes);
+          let cursor = 0;
+          for (const part of pending) {
+            chunk.set(part, cursor);
+            cursor += part.byteLength;
+          }
+        }
+
+        const bytes = pendingBytes;
+        pending = [];
+        pendingBytes = 0;
+        await commit(chunk, bytes);
+      };
+
       try {
         while (record.queue.length > 0) {
           const chunk = record.queue.shift();
           if (!chunk) continue;
-          await record.target.writer.write(chunk);
-          record.received += chunk.byteLength;
-          statsRef.current.received += chunk.byteLength;
-          statsRef.current.receivedWindow += chunk.byteLength;
 
-          const now = Date.now();
-          if (now - record.lastProgress > PROGRESS_MS) {
-            record.lastProgress = now;
-            updateRecv(record.transferId, {
-              received: record.received,
-              progress: Math.min(99, Math.round((record.received / record.size) * 100)),
-              status: 'receiving',
-            });
+          if (!batchWrites) {
+            await commit(chunk, chunk.byteLength);
+            continue;
           }
+
+          pending.push(chunk);
+          pendingBytes += chunk.byteLength;
+          bumpProgress(pendingBytes);
+          if (pendingBytes >= WRITE_BATCH_BYTES) await flush();
         }
+
+        await flush();
       } catch (error) {
         record.error = error instanceof Error ? error.message : 'Could not write file';
         updateRecv(record.transferId, { status: 'error', error: record.error });
-        await record.target.abort().catch(() => undefined);
+        await target.abort().catch(() => undefined);
         incoming.current.delete(record.streamId);
         return;
       } finally {

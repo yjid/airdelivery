@@ -1,0 +1,22 @@
+{
+  "status": "success",
+  "data": {
+    "domain": "airdelivery.site",
+    "in_crawl": true,
+    "in_rankings": true,
+    "pagerank": 1.0046802809599112e-08,
+    "pagerank_rank": 4061538,
+    "harmonic_centrality": 14233197.0,
+    "harmonic_centrality_rank": 2137714,
+    "n_hosts": 1,
+    "note": "Domain-level metrics from CC web graph. Quarterly updates."
+  },
+  "error": null,
+  "metadata": {
+    "source": "commoncrawl",
+    "release": "cc-main-2026-sep-oct-nov",
+    "from_cache": false,
+    "timestamp": "2026-12-12T21:57:56Z",
+    "cached_at": 1797112676.8346148
+  }
+}

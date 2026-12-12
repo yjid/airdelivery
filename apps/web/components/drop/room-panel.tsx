@@ -10,12 +10,14 @@ export default function RoomPanel({
   remoteName,
   connection,
   permission,
+  toolbar,
   children,
   wide = false,
 }: {
   remoteName: string;
   connection: ConnectionInfo;
   permission: LocalNetworkPermission;
+  toolbar?: ReactNode;
   children: ReactNode;
   wide?: boolean;
 }) {
@@ -53,6 +55,8 @@ export default function RoomPanel({
           <ConnectionDetails connection={connection} permission={permission} />
         </div>
       </header>
+
+      {toolbar}
 
       <div
         className={`mt-5 rounded-[2rem] border border-black/[0.05] bg-black/[0.03] shadow-[0_24px_70px_-40px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-500 ease-out motion-reduce:transition-none dark:border-white/10 dark:bg-white/[0.05] ${

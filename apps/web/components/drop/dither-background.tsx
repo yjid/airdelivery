@@ -9,11 +9,19 @@ import { useEffect, useState } from 'react';
  */
 export default function DitherBackground({
   accent = 'blue',
+  paused = false,
 }: {
   accent?: 'blue' | 'green' | 'red';
+  paused?: boolean;
 }) {
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(() =>
+    typeof document === 'undefined' ? true : document.documentElement.classList.contains('dark'),
+  );
   const [reduced, setReduced] = useState(false);
+  // Start each visit at a different point in the loop instead of frame 0.
+  const [frame] = useState(() =>
+    typeof window === 'undefined' ? 0 : Math.floor(Math.random() * 120_000),
+  );
   const accentColors = {
     blue: dark ? '#7c93ff' : '#244ccb',
     green: dark ? '#69dfa0' : '#16834b',
@@ -47,7 +55,8 @@ export default function DitherBackground({
         shape="simplex"
         type="8x8"
         size={2.6}
-        speed={reduced ? 0 : 0.24}
+        speed={reduced || paused ? 0 : 0.24}
+        frame={frame}
         scale={1.55}
         width="100%"
         height="100%"

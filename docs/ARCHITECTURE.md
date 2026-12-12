@@ -28,9 +28,11 @@ flowchart LR
 2. Each peer opens `wss://…/ws?code=…&sessionId=…`; the DO joins or re-binds the session.
 3. The host creates two ordered DataChannels: `control` and `fileTransfer`.
 4. Perfect negotiation handles offers, answers, glare and ICE restarts.
-5. The first ICE pass uses STUN only, so host/srflx pairs get a real chance before any relay.
-6. If no direct pair connects within a few seconds, the client adds TURN with
-   `setConfiguration` + an ICE restart and relays the same encrypted DTLS packets.
+5. ICE gathers STUN and TURN candidates together, but relay candidates are held back
+   (trickled and stripped from the first SDP) so host/srflx pairs always get a real chance.
+6. If no direct pair connects within a short grace period, the client releases the
+   already-gathered relay candidates. No second gathering pass or ICE restart is needed,
+   and if direct fails the same encrypted DTLS packets continue over the relay.
 7. Rooms expire after two hours; explicit host leave closes the room immediately.
 8. A short-lived `NearbyDO` presence list, keyed by a salted hash of the public IP, powers
    Fast connect without ever storing the raw address.
@@ -67,8 +69,12 @@ Fixed 28-byte little-endian header:
 - Payload size is negotiated from `RTCSctpTransport.maxMessageSize`, capped at 256 KB.
 - The sender waits on `bufferedAmountLow`, not on timers.
 - The receiver validates offsets and reassembles by stream ID.
-- SHA-256 runs in a Web Worker while the file streams; the digest travels in the `done`
+- BLAKE3 runs in a Web Worker while the file streams; the digest travels in the `done`
   control message and the receiver verifies before showing “Checksum verified”.
+- The sender's buffer window scales with the measured RTT (8–32 MB) so long-distance
+  direct links are not capped by a small fixed queue.
+- Disk-backed receives batch writes into 4 MB blocks; OPFS writes use a worker with a
+  synchronous access handle when the browser supports it.
 
 ## Receive targets
 
@@ -102,6 +108,19 @@ These are protocol-level and verifiable:
 Throughput is link-limited, not server-limited. Measure your own network with
 `bun run bench` (see below); do not publish a single “MB/s” claim without the hardware,
 browser and network details.
+
+## Contextual speed tips
+
+The workspace derives at most one dismissible tip from client-side signals:
+
+- Local Network Access status and relay/host/srflx candidate patterns.
+- Cellular or data-saver hints from the Network Information API.
+- Large incoming files without a save folder, or on browsers that cannot stream to disk.
+- Origin storage estimates before a large OPFS receive.
+- Touch devices without Screen Wake Lock support.
+
+Dismissals are stored in `sessionStorage`. No diagnostics or device details are sent to
+the signaling server. The detailed candidate/path view remains in the **Nerd?** disclosure.
 
 ## Browser support
 

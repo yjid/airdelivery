@@ -4,37 +4,24 @@ import React, { useEffect, useState } from 'react';
 import { Sun, Moon } from 'lucide-react';
 
 export default function ThemeToggle() {
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(true);
 
   useEffect(() => {
-    const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
-    const applyTheme = () => {
-      const savedTheme = localStorage.getItem('theme');
-      const shouldUseDark =
-        savedTheme === 'dark' || (savedTheme !== 'light' && colorScheme.matches);
-      setIsDark(shouldUseDark);
-      document.documentElement.classList.toggle('dark', shouldUseDark);
-    };
-
-    const onColorSchemeChange = () => {
-      if (localStorage.getItem('theme') === null) applyTheme();
-    };
-
-    applyTheme();
-    colorScheme.addEventListener('change', onColorSchemeChange);
-    return () => colorScheme.removeEventListener('change', onColorSchemeChange);
+    const savedTheme = localStorage.getItem('theme');
+    const shouldUseDark = savedTheme !== 'light';
+    setIsDark(shouldUseDark);
+    document.documentElement.classList.toggle('dark', shouldUseDark);
+    document.documentElement.classList.toggle('light', !shouldUseDark);
+    document.documentElement.style.colorScheme = shouldUseDark ? 'dark' : 'light';
   }, []);
 
   const toggleTheme = () => {
-    if (isDark) {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-      setIsDark(false);
-    } else {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-      setIsDark(true);
-    }
+    const next = !isDark;
+    document.documentElement.classList.toggle('dark', next);
+    document.documentElement.classList.toggle('light', !next);
+    document.documentElement.style.colorScheme = next ? 'dark' : 'light';
+    localStorage.setItem('theme', next ? 'dark' : 'light');
+    setIsDark(next);
   };
 
   return (
@@ -45,7 +32,8 @@ export default function ThemeToggle() {
       className="p-2 text-zinc-500 transition hover:text-cobalt dark:text-zinc-400 dark:hover:text-cobalt"
       title="Toggle Dark Mode"
     >
-      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      <Sun aria-hidden className="hidden h-4 w-4 dark:block" />
+      <Moon aria-hidden className="block h-4 w-4 dark:hidden" />
     </button>
   );
 }

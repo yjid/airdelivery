@@ -1,0 +1,48 @@
+{
+  "category": "Performance (CWV)",
+  "generated_at": "2026-12-13",
+  "score": 82,
+  "weight": 10,
+  "what_works": [
+    "Lighthouse mobile: 92 performance, 96 accessibility, 92 best-practices, 100 SEO",
+    "TBT 0 ms and CLS 0.021 mobile / 0.008 desktop; fonts preloaded same-origin"
+  ],
+  "findings": [
+    {
+      "title": "Mobile LCP 2.7s and Speed Index 4.5s",
+      "severity": "Medium",
+      "description": "Lighthouse mobile shows LCP 2.7s (threshold 2.5s) and Speed Index 4.5s (threshold 3.4s), with a 448ms TTFB plus 448ms element render delay on the LCP paragraph.",
+      "recommendation": "Use font-display swap, preload the heading font subset, and let the hero copy paint from SSR HTML without waiting for hydration.",
+      "effort": "Medium",
+      "surface": "Codebase/CMS",
+      "verify_check": "Repeat Lighthouse mobile runs show LCP under 2.5s and Speed Index under 3.4s."
+    },
+    {
+      "title": "152 KiB of unused JavaScript",
+      "severity": "Medium",
+      "description": "Lighthouse estimates 152 KiB of unused JS plus 24 KiB of legacy JS; the WebGL shader and QR/WebRTC panels load before use.",
+      "recommendation": "Dynamically import the shader background and QR/join panels; load the WebRTC client only after a file is chosen.",
+      "effort": "Medium",
+      "surface": "Codebase/CMS",
+      "verify_check": "First-load JS drops below 200 KiB and the unused-JS estimate falls under 50 KiB."
+    },
+    {
+      "title": "HTML is not edge-cached",
+      "severity": "Medium",
+      "description": "cache-control max-age=0, must-revalidate with Cloudflare DYNAMIC means every document request reaches Vercel; cold TTFB was 2.84s versus 0.7s warm.",
+      "recommendation": "Serve HTML from one edge with a short TTL and stale-while-revalidate.",
+      "effort": "Medium",
+      "surface": "Hosting/DNS",
+      "verify_check": "Cold and warm TTFB are within 2x of each other and both under 1s."
+    },
+    {
+      "title": "WebGL console error without WebGL",
+      "severity": "Low",
+      "description": "Headless Chrome logs \"Paper Shaders: WebGL is not supported in this browser\"; the page still renders but errors on no-WebGL environments.",
+      "recommendation": "Feature-detect WebGL and render a static gradient fallback.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "No console error when WebGL is disabled."
+    }
+  ]
+}

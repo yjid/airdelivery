@@ -1,0 +1,57 @@
+{
+  "category": "Schema / Structured Data",
+  "generated_at": "2026-12-13",
+  "score": 62,
+  "weight": 10,
+  "what_works": [
+    "One valid JSON-LD graph with WebSite, Organization, SoftwareApplication, FAQPage and HowTo nodes",
+    "Claims match the visible page; no invented ratings or prices; offers.price is 0"
+  ],
+  "findings": [
+    {
+      "title": "Deprecated HowTo node",
+      "severity": "Medium",
+      "description": "A HowTo node with three steps is still emitted; Google retired HowTo rich results in September 2023.",
+      "recommendation": "Delete the HowTo node and keep the steps as normal HTML on the page.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "Rich Results Test reports no HowTo item for the homepage."
+    },
+    {
+      "title": "Organization.logo is a favicon",
+      "severity": "High",
+      "description": "Organization.logo points at favicon.ico (48x48) while WebSite.logo uses icons/192.png, so the graph is internally inconsistent and the logo is too small for knowledge surfaces.",
+      "recommendation": "Use https://airdelivery.site/icons/512.png for both, with width and height, as in fixes/01-organization-schema.jsonld.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "Both logo nodes reference a 512x512 PNG that returns HTTP 200 image/png."
+    },
+    {
+      "title": "Thin entity graph",
+      "severity": "Medium",
+      "description": "Organization.sameAs contains a single X profile; GitHub, the author site and the project blog post are not connected.",
+      "recommendation": "Add verified sameAs links and a founder Person, as in fixes/01-organization-schema.jsonld.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "sameAs resolves to live profiles, all of which link back to airdelivery.site."
+    },
+    {
+      "title": "SoftwareApplication lacks descriptive fields",
+      "severity": "Medium",
+      "description": "No featureList, applicationSubCategory, isAccessibleForFree, publisher or screenshot; operatingSystem \"All\" is vague.",
+      "recommendation": "Replace it with fixes/02-software-application-schema.jsonld.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "The node validates and every feature listed appears on the page."
+    },
+    {
+      "title": "FAQPage no longer earns a rich result",
+      "severity": "Info",
+      "description": "Google retired FAQ rich results for all sites on 2026-05-07; the markup is inert but harmless.",
+      "recommendation": "Keep it; do not add more FAQPage markup for SERP benefit and do not use HowTo.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "No FAQ rich result appears in Search Console after 30 days; expected, not a failure."
+    }
+  ]
+}

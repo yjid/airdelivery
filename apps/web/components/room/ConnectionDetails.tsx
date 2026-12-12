@@ -99,7 +99,7 @@ export function ConnectionDetails({
           <dt className="font-medium text-zinc-600 dark:text-zinc-300">Remote candidates</dt>
           <dd>{formatCandidates(connection.remoteCandidates)}</dd>
           <dt className="font-medium text-zinc-600 dark:text-zinc-300">TURN fallback</dt>
-          <dd>{connection.turnEnabled ? 'enabled after direct timeout' : 'not needed'}</dd>
+          <dd>{connection.turnEnabled ? 'released after direct timeout' : 'not needed'}</dd>
         </dl>
 
         {relayed && issue && (

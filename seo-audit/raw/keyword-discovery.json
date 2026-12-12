@@ -1,0 +1,543 @@
+{
+  "data_source": "unmeasured_discovery",
+  "note": "Free discovery (on-site n-grams + optional autocomplete). Search volume and difficulty are unmeasured; connect GSC, DataForSEO, or Ahrefs for measured metrics.",
+  "autocomplete_status": "disabled",
+  "keywords": [
+    {
+      "keyword": "private file sharing",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "sharing",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "airdelivery direct",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "airdelivery",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "file sharing",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "sharing",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "private file",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "private",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "supporters sponsors",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "supporters",
+      "urls": [
+        "https://airdelivery.site/supporters"
+      ]
+    },
+    {
+      "keyword": "support the project",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.59,
+      "cluster": "support",
+      "urls": [
+        "https://airdelivery.site/supporters"
+      ]
+    },
+    {
+      "keyword": "drop files",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.12,
+      "cluster": "files",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "artificial size limits",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "size",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "browsers with webrtc",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "webrtc",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "direct when possible",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "possible",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "directly between browsers",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "directly",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "encrypted turn relay",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "turn",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "files and folders",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "folders",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "meet the people",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "people",
+      "urls": [
+        "https://airdelivery.site/supporters"
+      ]
+    },
+    {
+      "keyword": "people and teams",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "teams",
+      "urls": [
+        "https://airdelivery.site/supporters"
+      ]
+    },
+    {
+      "keyword": "relay when nat",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "relay",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "teams supporting airdelivery",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "airdelivery",
+      "urls": [
+        "https://airdelivery.site/supporters"
+      ]
+    },
+    {
+      "keyword": "artificial size",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "size",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "encrypted turn",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "turn",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "folders directly",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "folders",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "name listed",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "name",
+      "urls": [
+        "https://airdelivery.site/supporters"
+      ]
+    },
+    {
+      "keyword": "nat gets",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "nat",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "send files",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "send",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "size limits",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "size",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "keyword": "supporting airdelivery",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "airdelivery",
+      "urls": [
+        "https://airdelivery.site/supporters"
+      ]
+    },
+    {
+      "keyword": "teams supporting",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "teams",
+      "urls": [
+        "https://airdelivery.site/supporters"
+      ]
+    },
+    {
+      "keyword": "turn relay",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "turn",
+      "urls": [
+        "https://airdelivery.site/"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "question": "How does airdelivery direct work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "question": "How does artificial size limits work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "question": "How does drop files work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "question": "How does file sharing work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "question": "How does private file sharing work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "question": "How does private file work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "question": "How does support the project work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/supporters"
+      ]
+    },
+    {
+      "question": "How does supporters sponsors work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/supporters"
+      ]
+    },
+    {
+      "question": "What is airdelivery direct?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "question": "What is artificial size limits?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "question": "What is drop files?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "question": "What is file sharing?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "question": "What is private file sharing?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "question": "What is private file?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/"
+      ]
+    },
+    {
+      "question": "What is support the project?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/supporters"
+      ]
+    },
+    {
+      "question": "What is supporters sponsors?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://airdelivery.site/supporters"
+      ]
+    }
+  ],
+  "cannibalization_candidates": []
+}

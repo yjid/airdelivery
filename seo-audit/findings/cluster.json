@@ -1,0 +1,430 @@
+{
+  "category": "Keyword Cluster",
+  "generated_at": "2026-12-13",
+  "data_source": "WebSearch (zero-paid-tool fallback) + keyword_discover.py",
+  "items": [
+    {
+      "keyword": "send large files",
+      "cluster": "Large-file transfer",
+      "intent": "Commercial",
+      "est_difficulty": "High",
+      "opportunity": "High",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Create dedicated page",
+      "target_url": "https://airdelivery.site/guide/send-large-files"
+    },
+    {
+      "keyword": "send files without uploading",
+      "cluster": "Privacy",
+      "intent": "Informational",
+      "est_difficulty": "Medium",
+      "opportunity": "High",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Create dedicated page",
+      "target_url": "https://airdelivery.site/guide/p2p-file-sharing"
+    },
+    {
+      "keyword": "p2p file sharing",
+      "cluster": "Core category",
+      "intent": "Informational",
+      "est_difficulty": "High",
+      "opportunity": "High",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Restore and expand",
+      "target_url": "https://airdelivery.site/guide/p2p-file-sharing"
+    },
+    {
+      "keyword": "webrtc file transfer",
+      "cluster": "Core category",
+      "intent": "Informational",
+      "est_difficulty": "Medium",
+      "opportunity": "Medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Create dedicated page",
+      "target_url": "https://airdelivery.site/guide/webrtc-file-transfer"
+    },
+    {
+      "keyword": "airdrop alternative for windows",
+      "cluster": "Alternatives",
+      "intent": "Commercial",
+      "est_difficulty": "High",
+      "opportunity": "High",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Create dedicated page",
+      "target_url": "https://airdelivery.site/alternatives/airdrop"
+    },
+    {
+      "keyword": "wetransfer alternative no sign up",
+      "cluster": "Alternatives",
+      "intent": "Commercial",
+      "est_difficulty": "High",
+      "opportunity": "High",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Create dedicated page",
+      "target_url": "https://airdelivery.site/alternatives/we-transfer"
+    },
+    {
+      "keyword": "pairdrop alternative",
+      "cluster": "Competitor",
+      "intent": "Commercial",
+      "est_difficulty": "Medium",
+      "opportunity": "Medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Create comparison",
+      "target_url": "https://airdelivery.site/vs/pairdrop"
+    },
+    {
+      "keyword": "send files from phone to laptop",
+      "cluster": "Use case",
+      "intent": "Informational",
+      "est_difficulty": "High",
+      "opportunity": "High",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Create dedicated page",
+      "target_url": "https://airdelivery.site/guide/phone-to-laptop"
+    },
+    {
+      "keyword": "file transfer without cloud",
+      "cluster": "Privacy",
+      "intent": "Commercial",
+      "est_difficulty": "Medium",
+      "opportunity": "Medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Create dedicated page",
+      "target_url": "https://airdelivery.site/guide/p2p-file-sharing"
+    },
+    {
+      "keyword": "send files without sign up",
+      "cluster": "Core category",
+      "intent": "Commercial",
+      "est_difficulty": "Medium",
+      "opportunity": "Medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Optimize existing URL",
+      "target_url": "https://airdelivery.site/"
+    },
+    {
+      "keyword": "free file transfer no size limit",
+      "cluster": "Core category",
+      "intent": "Commercial",
+      "est_difficulty": "Medium",
+      "opportunity": "High",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Optimize existing URL",
+      "target_url": "https://airdelivery.site/"
+    },
+    {
+      "keyword": "secure file transfer in browser",
+      "cluster": "Privacy",
+      "intent": "Commercial",
+      "est_difficulty": "Medium",
+      "opportunity": "Medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Create dedicated page",
+      "target_url": "https://airdelivery.site/guide/encrypted-file-transfer"
+    },
+    {
+      "keyword": "how to send a 10gb file",
+      "cluster": "Large-file transfer",
+      "intent": "Informational",
+      "est_difficulty": "Medium",
+      "opportunity": "Medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Create dedicated page",
+      "target_url": "https://airdelivery.site/guide/send-large-files"
+    },
+    {
+      "keyword": "direct file transfer between devices",
+      "cluster": "Core category",
+      "intent": "Informational",
+      "est_difficulty": "Low",
+      "opportunity": "Medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Create dedicated page",
+      "target_url": "https://airdelivery.site/guide/p2p-file-sharing"
+    },
+    {
+      "keyword": "is p2p file sharing safe",
+      "cluster": "Trust",
+      "intent": "Informational",
+      "est_difficulty": "Low",
+      "opportunity": "Medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Create dedicated page",
+      "target_url": "https://airdelivery.site/guide/is-p2p-safe"
+    },
+    {
+      "keyword": "airdrop for android",
+      "cluster": "Alternatives",
+      "intent": "Commercial",
+      "est_difficulty": "High",
+      "opportunity": "Medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Create dedicated page",
+      "target_url": "https://airdelivery.site/alternatives/airdrop"
+    },
+    {
+      "keyword": "transfer files without internet",
+      "cluster": "Use case",
+      "intent": "Informational",
+      "est_difficulty": "Low",
+      "opportunity": "Low",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Add section",
+      "target_url": "https://airdelivery.site/guide/phone-to-laptop"
+    },
+    {
+      "keyword": "snapdrop alternative",
+      "cluster": "Competitor",
+      "intent": "Commercial",
+      "est_difficulty": "Medium",
+      "opportunity": "Medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Create comparison",
+      "target_url": "https://airdelivery.site/alternatives/snapdrop"
+    },
+    {
+      "keyword": "localsend alternative",
+      "cluster": "Competitor",
+      "intent": "Commercial",
+      "est_difficulty": "Medium",
+      "opportunity": "Medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Not in top 10 (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Create comparison",
+      "target_url": "https://airdelivery.site/vs/localsend"
+    },
+    {
+      "keyword": "air delivery file transfer",
+      "cluster": "Brand",
+      "intent": "Navigational",
+      "est_difficulty": "Low",
+      "opportunity": "Low",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "Observed top result (WebSearch)",
+      "serp_features": [
+        "AI Overview",
+        "PAA"
+      ],
+      "recommended_action": "Optimize existing URL",
+      "target_url": "https://airdelivery.site/"
+    }
+  ],
+  "questions": [
+    {
+      "question": "Do files get uploaded to a server?",
+      "source_type": "inferred_question",
+      "intent": "Informational",
+      "funnel_stage": "TOFU",
+      "answered_on_site": false,
+      "target_url": "https://airdelivery.site/guide/p2p-file-sharing",
+      "serp_format": "Direct answer block"
+    },
+    {
+      "question": "Is peer-to-peer file transfer safe?",
+      "source_type": "inferred_question",
+      "intent": "Informational",
+      "funnel_stage": "TOFU",
+      "answered_on_site": false,
+      "target_url": "https://airdelivery.site/guide/is-p2p-safe",
+      "serp_format": "Direct answer + encryption explainer"
+    },
+    {
+      "question": "Is there a file size limit?",
+      "source_type": "inferred_question",
+      "intent": "Informational",
+      "funnel_stage": "TOFU",
+      "answered_on_site": false,
+      "target_url": "https://airdelivery.site/guide/send-large-files",
+      "serp_format": "Short answer + table"
+    },
+    {
+      "question": "Can I send a 10 GB file for free?",
+      "source_type": "inferred_question",
+      "intent": "Informational",
+      "funnel_stage": "MOFU",
+      "answered_on_site": false,
+      "target_url": "https://airdelivery.site/guide/send-large-files",
+      "serp_format": "How-to steps"
+    },
+    {
+      "question": "How do I send files from phone to laptop without an app?",
+      "source_type": "inferred_question",
+      "intent": "Informational",
+      "funnel_stage": "MOFU",
+      "answered_on_site": false,
+      "target_url": "https://airdelivery.site/guide/phone-to-laptop",
+      "serp_format": "How-to steps"
+    },
+    {
+      "question": "Does it work if one device is behind a corporate firewall?",
+      "source_type": "inferred_question",
+      "intent": "Informational",
+      "funnel_stage": "MOFU",
+      "answered_on_site": false,
+      "target_url": "https://airdelivery.site/guide/p2p-file-sharing",
+      "serp_format": "Direct answer"
+    },
+    {
+      "question": "What happens if the connection drops mid-transfer?",
+      "source_type": "inferred_question",
+      "intent": "Informational",
+      "funnel_stage": "MOFU",
+      "answered_on_site": false,
+      "target_url": "https://airdelivery.site/guide/send-large-files",
+      "serp_format": "Direct answer"
+    },
+    {
+      "question": "PairDrop vs AirDelivery: which is better?",
+      "source_type": "inferred_question",
+      "intent": "Commercial",
+      "funnel_stage": "BOFU",
+      "answered_on_site": false,
+      "target_url": "https://airdelivery.site/vs/pairdrop",
+      "serp_format": "Comparison table"
+    },
+    {
+      "question": "Is there a WeTransfer alternative with no upload?",
+      "source_type": "inferred_question",
+      "intent": "Commercial",
+      "funnel_stage": "BOFU",
+      "answered_on_site": false,
+      "target_url": "https://airdelivery.site/alternatives/we-transfer",
+      "serp_format": "Comparison table"
+    }
+  ]
+}

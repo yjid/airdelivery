@@ -7,12 +7,17 @@ import { isValidRoomCode, normalizeRoomCode, type NearbyPeer } from '@airdeliver
 import { useSignaling } from '@/context/SignalingContext';
 import { useWebRTCActions, useWebRTCState } from '@/context/WebRTCContext';
 import { useLocalNetworkPermission } from '@/hooks/useLocalNetworkPermission';
+import { useNetworkAdvice } from '@/hooks/useNetworkAdvice';
+import { useNetworkInfo } from '@/hooks/useNetworkInfo';
+import { useSaveDirectory } from '@/hooks/useSaveDirectory';
+import { useWakeLock } from '@/hooks/useWakeLock';
 import { leaveNearby, listNearby } from '@/lib/nearby';
 import { useToast } from '@/components/toast';
 import DitherBackground from '@/components/drop/dither-background';
 import LobbyView from '@/components/drop/lobby-view';
 import ConnectedView from '@/components/drop/connected-view';
 import TransferView from '@/components/drop/transfer-view';
+import SpeedTip from '@/components/drop/speed-tip';
 import StyledQR from '@/components/drop/styled-qr';
 
 type IncomingFastConnect = {
@@ -54,6 +59,8 @@ export default function Workspace() {
   const { client, name } = useSignaling();
   const { toast } = useToast();
   const localNetworkPermission = useLocalNetworkPermission();
+  const { name: saveFolder, supported: fsSupported, choose: chooseSaveFolder } = useSaveDirectory();
+  const network = useNetworkInfo();
 
   const [initialCode, setInitialCode] = useState('');
   const [codeInput, setCodeInput] = useState('');
@@ -105,6 +112,19 @@ export default function Workspace() {
   );
   const remoteId = remote?.sessionId;
   const hasTransfers = queue.length > 0 || recvQueue.length > 0;
+  const hasActiveTransfer = [...queue, ...recvQueue].some(
+    (item) => item.status === 'sending' || item.status === 'receiving',
+  );
+  useWakeLock(hasActiveTransfer);
+  const speedAdvice = useNetworkAdvice({
+    permission: localNetworkPermission,
+    connection,
+    queue,
+    recvQueue,
+    saveFolder,
+    fsSupported,
+    network,
+  });
   const phase = !remoteId ? 'lobby' : hasTransfers ? 'transfer' : 'connected';
   const hasTransferError =
     queue.some((item) => item.status === 'error') ||
@@ -489,7 +509,7 @@ export default function Workspace() {
 
   return (
     <>
-      <DitherBackground accent={backgroundAccent} />
+      <DitherBackground accent={backgroundAccent} paused={phase === 'transfer'} />
       <div
         className="relative z-10 flex h-full w-full items-center justify-center"
         onDragOver={(event) => {
@@ -562,6 +582,10 @@ export default function Workspace() {
             />
           )}
         </div>
+
+        {speedAdvice && (
+          <SpeedTip advice={speedAdvice} onChooseSaveFolder={() => void chooseSaveFolder()} />
+        )}
 
         {(localError || error || status === 'closed') &&
           (phase === 'lobby' ? (

@@ -40,7 +40,75 @@ type Events = {
 type Listener<K extends keyof Events> = (payload: Events[K]) => void;
 
 const SESSION_KEY = 'airdelivery.session';
-const NAME_KEY = 'airdelivery.name';
+// Scoped to the tab so two tabs/browser sessions don't both show as the same
+// person. The name is cosmetic; the session ID still handles reconnect.
+const NAME_KEY = 'airdelivery.name.v2';
+
+const NAME_ADJECTIVES = [
+  'Amber',
+  'Astral',
+  'Atomic',
+  'Blazing',
+  'Bold',
+  'Brave',
+  'Bright',
+  'Bronze',
+  'Chrome',
+  'Cobalt',
+  'Cosmic',
+  'Crimson',
+  'Crystal',
+  'Daring',
+  'Dawn',
+  'Electric',
+  'Emerald',
+  'Feral',
+  'Fierce',
+  'Frost',
+  'Galactic',
+  'Gentle',
+  'Golden',
+  'Granite',
+  'Hidden',
+  'Hyper',
+  'Indigo',
+  'Jade',
+  'Lunar',
+  'Magenta',
+  'Mellow',
+  'Midnight',
+  'Neon',
+  'Noble',
+  'Nova',
+  'Obsidian',
+  'Ocean',
+  'Onyx',
+  'Phantom',
+  'Pixel',
+  'Plasma',
+  'Polar',
+  'Quantum',
+  'Quiet',
+  'Rapid',
+  'Ruby',
+  'Sapphire',
+  'Shadow',
+  'Solar',
+  'Sonic',
+  'Starlight',
+  'Steel',
+  'Sunset',
+  'Swift',
+  'Teal',
+  'Thunder',
+  'Turbo',
+  'Twilight',
+  'Ultra',
+  'Velvet',
+  'Violet',
+  'Wild',
+  'Zen',
+];
 
 const CHARACTER_NAMES = [
   // Anime
@@ -235,8 +303,19 @@ const CHARACTER_NAMES = [
   'Amanda Waller',
 ];
 
+function pick<T>(items: readonly T[]): T {
+  const values = new Uint32Array(1);
+  crypto.getRandomValues(values);
+  return items[values[0]! % items.length]!;
+}
+
 function randomName(): string {
-  return CHARACTER_NAMES[Math.floor(Math.random() * CHARACTER_NAMES.length)] ?? 'Naruto Uzumaki';
+  const character = pick(CHARACTER_NAMES);
+  const adjective = pick(NAME_ADJECTIVES);
+  // "The Flash" reads better as "Cosmic Flash" than "Cosmic The Flash".
+  return character.startsWith('The ')
+    ? `${adjective} ${character.slice(4)}`
+    : `${adjective} ${character}`;
 }
 
 export function getSessionId(): string {
@@ -251,10 +330,10 @@ export function getSessionId(): string {
 
 export function getDisplayName(): string {
   if (typeof window === 'undefined') return 'Guest';
-  let name = localStorage.getItem(NAME_KEY);
+  let name = sessionStorage.getItem(NAME_KEY);
   if (!name) {
     name = randomName();
-    localStorage.setItem(NAME_KEY, name);
+    sessionStorage.setItem(NAME_KEY, name);
   }
   return name;
 }

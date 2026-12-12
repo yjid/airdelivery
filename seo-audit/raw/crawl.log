@@ -1,0 +1,156 @@
+{
+  "meta": {
+    "start_url": "https://airdelivery.site/",
+    "canonical_host": "airdelivery.site",
+    "pages_crawled": 3,
+    "max_pages": 100,
+    "robots_skipped": 0,
+    "robots_status": "ok",
+    "robots_http_status": 200,
+    "robots_error": null,
+    "crawl_blocked_reason": null,
+    "errors_count": 0,
+    "sitemap_urls_count": 1,
+    "depth_limited": false,
+    "rate_limited": false,
+    "truncated": false,
+    "crawl_complete": true
+  },
+  "summary": {
+    "status_counts": {
+      "200": 2,
+      "404": 1
+    },
+    "duplicate_titles": [],
+    "duplicate_descriptions": [],
+    "duplicate_h1s": [],
+    "missing_titles": [],
+    "missing_descriptions": [],
+    "thin_pages_under_300w": [
+      "https://airdelivery.site/",
+      "https://airdelivery.site/supporters"
+    ],
+    "redirect_chains": [],
+    "broken_internal_links": [
+      {
+        "source_url": "https://airdelivery.site/supporters",
+        "target_url": "https://airdelivery.site/cdn-cgi/l/email-protection",
+        "status": 404
+      }
+    ],
+    "orphan_urls": [],
+    "orphans_verified": true,
+    "unverified_orphan_candidates": [],
+    "uncrawled_sitemap_urls": [],
+    "ai_directive_pages": [],
+    "top_linked_pages": [
+      {
+        "url": "https://airdelivery.site/",
+        "inlinks": 1
+      },
+      {
+        "url": "https://airdelivery.site/cdn-cgi/l/email-protection",
+        "inlinks": 1
+      },
+      {
+        "url": "https://airdelivery.site/supporters",
+        "inlinks": 1
+      }
+    ],
+    "least_linked_pages": [
+      {
+        "url": "https://airdelivery.site/",
+        "inlinks": 1
+      },
+      {
+        "url": "https://airdelivery.site/cdn-cgi/l/email-protection",
+        "inlinks": 1
+      },
+      {
+        "url": "https://airdelivery.site/supporters",
+        "inlinks": 1
+      }
+    ]
+  },
+  "pages": [
+    {
+      "url": "https://airdelivery.site/",
+      "final_url": "https://airdelivery.site/",
+      "status": 200,
+      "depth": 0,
+      "redirect_hops": 0,
+      "title": "AirDelivery \u2014 Direct, private file sharing",
+      "title_len": 42,
+      "meta_description": "Send files and folders directly between browsers with WebRTC. No uploads, no accounts, no artificial size limits. Direct when possible, encrypted TURN relay when NAT gets in the way.",
+      "desc_len": 182,
+      "h1": [
+        "Drop files here"
+      ],
+      "h1_count": 1,
+      "word_count": 65,
+      "canonical": "https://airdelivery.site",
+      "inlinks": 1,
+      "outlinks": 1,
+      "images_total": 3,
+      "images_missing_alt": 1,
+      "schema_types": [
+        "FAQPage",
+        "HowTo",
+        "Organization",
+        "SoftwareApplication",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://airdelivery.site/cdn-cgi/l/email-protection",
+      "final_url": "https://airdelivery.site/cdn-cgi/l/email-protection",
+      "status": 404,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": null,
+      "title_len": 0,
+      "meta_description": null,
+      "desc_len": 0,
+      "h1": [],
+      "h1_count": 0,
+      "word_count": 0,
+      "canonical": null,
+      "inlinks": 1,
+      "outlinks": 0,
+      "images_total": 0,
+      "images_missing_alt": 0,
+      "schema_types": [],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://airdelivery.site/supporters",
+      "final_url": "https://airdelivery.site/supporters",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Supporters & Sponsors | AirDelivery",
+      "title_len": 35,
+      "meta_description": "Meet the people and teams supporting AirDelivery, and find out how to get your name listed.",
+      "desc_len": 91,
+      "h1": [
+        "Support the project"
+      ],
+      "h1_count": 1,
+      "word_count": 62,
+      "canonical": "https://airdelivery.site",
+      "inlinks": 1,
+      "outlinks": 2,
+      "images_total": 1,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "FAQPage",
+        "HowTo",
+        "Organization",
+        "SoftwareApplication",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    }
+  ]
+}

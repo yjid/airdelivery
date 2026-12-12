@@ -1,0 +1,67 @@
+{
+  "category": "Technical SEO",
+  "generated_at": "2026-12-13",
+  "score": 72,
+  "weight": 22,
+  "what_works": [
+    "HTTPS enforced on a single hop; www redirects to apex; TLS 1.3 with a valid certificate",
+    "robots.txt reachable and permissive; sitemap valid; unknown URLs return honest 404s",
+    "Server-rendered HTML (459 words without JavaScript) with security headers present"
+  ],
+  "findings": [
+    {
+      "title": "Duplicate canonical, manifest, charset and favicon tags",
+      "severity": "High",
+      "description": "The rendered head contains two rel=canonical, two rel=manifest, two meta charset and three favicon links because app/layout.tsx emits them both through the metadata export and as manual <head> tags.",
+      "recommendation": "Delete the manual link/meta tags in app/layout.tsx and let the metadata export own them.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "curl -s https://airdelivery.site/ | grep -c rel=\"canonical\" returns 1."
+    },
+    {
+      "title": "404 page serves homepage metadata and conflicting robots directives",
+      "severity": "High",
+      "description": "Unknown paths return HTTP 404 but render two <title> tags, the homepage canonical and both noindex and index,follow robots tags.",
+      "recommendation": "Give the not-found route its own metadata: one title, index:false and follow:false, and no canonical.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "curl -s https://airdelivery.site/nope | grep -c \"<title>\" returns 1 and robots is noindex only."
+    },
+    {
+      "title": "Sitemap lists one URL; removed URLs are still indexed",
+      "severity": "High",
+      "description": "/supporters is crawlable and linked but missing from sitemap.xml, while /guide/p2p-file-sharing (live 2025-09-26) and /why-ads (live 2025-07-16) now return 404 and the guide still ranks for brand queries.",
+      "recommendation": "Rebuild or 301 the removed URLs and generate the sitemap from routes with app/sitemap.ts.",
+      "effort": "Medium",
+      "surface": "Codebase/CMS",
+      "verify_check": "Sitemap contains every indexable route; the two removed URLs return 200 or 301, never 404."
+    },
+    {
+      "title": "/supporters canonicalises to the homepage",
+      "severity": "High",
+      "description": "The supporters route inherits metadata.alternates.canonical from the root layout, so its canonical URL is https://airdelivery.site and it cannot rank as its own page.",
+      "recommendation": "Set alternates.canonical to https://airdelivery.site/supporters and add it to the sitemap once the lists are populated.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "The page source shows a self-referencing canonical and the URL appears in the sitemap."
+    },
+    {
+      "title": "Cold TTFB 2.84s; HTML not edge-cached",
+      "severity": "Medium",
+      "description": "Warm TTFB is 0.69-0.77s but the first request took 2.84s. Cloudflare reports cf-cache-status DYNAMIC while Vercel reports x-vercel-cache HIT, so HTML passes through two proxies uncached.",
+      "recommendation": "Choose a single edge for HTML (Cloudflare cache rule or DNS-only) and target TTFB under 0.5s warm.",
+      "effort": "Medium",
+      "surface": "Hosting/DNS",
+      "verify_check": "Five curl runs show time_starttransfer under 0.5s and a warm cache status of HIT at the edge that serves HTML."
+    },
+    {
+      "title": "HSTS missing includeSubDomains; CSP allows unsafe-inline",
+      "severity": "Low",
+      "description": "Strict-Transport-Security has max-age=63072000 without includeSubDomains, and script-src allows unsafe-inline; signal.airdelivery.site is covered by the certificate but not the policy.",
+      "recommendation": "Add includeSubDomains after confirming all subdomains serve HTTPS; tighten the CSP with nonces where the build allows.",
+      "effort": "Low",
+      "surface": "Hosting/DNS",
+      "verify_check": "HSTS header includes includeSubDomains; CSP no longer lists unsafe-inline in script-src."
+    }
+  ]
+}

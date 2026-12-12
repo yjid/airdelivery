@@ -1,0 +1,67 @@
+{
+  "category": "Content Quality",
+  "generated_at": "2026-12-13",
+  "score": 35,
+  "weight": 23,
+  "what_works": [
+    "FAQ answers are specific and honest about the signaling server, TURN relay and memory limits",
+    "No AI filler, keyword stuffing, hidden text or prompt-injection content",
+    "A named author and real social profile exist off-site"
+  ],
+  "findings": [
+    {
+      "title": "Homepage is a 66-word app shell",
+      "severity": "Critical",
+      "description": "<main> contains 66 words and zero H2s. The three-step explanation and all six FAQs live inside hidden header dropdowns (components/header.tsx), which crawlers treat as navigation, not page content.",
+      "recommendation": "Render the How-it-works and FAQ copy as real sections in <main> with H2/H3 headings; keep the dropdowns as a shortcuts.",
+      "effort": "Medium",
+      "surface": "Codebase/CMS",
+      "verify_check": "Rendered <main> innerText exceeds 500 words and contains at least three H2s."
+    },
+    {
+      "title": "No support content: one URL for the whole site",
+      "severity": "Critical",
+      "description": "There is no about, guide, comparison, blog, changelog or legal URL. Terms is a modal and privacy has no page, leaving no surface that can rank or be cited.",
+      "recommendation": "Build /guide/p2p-file-sharing, /guide/send-large-files, /alternatives/airdrop, /vs/pairdrop, /about, /terms and /privacy.",
+      "effort": "High",
+      "surface": "Codebase/CMS",
+      "verify_check": "Sitemap contains at least 6 indexable URLs and each returns 200 with a unique H1."
+    },
+    {
+      "title": "Removed pages that were already indexed",
+      "severity": "High",
+      "description": "/guide/p2p-file-sharing was live (Wayback 2025-09-26) and still appears as the top result for brand queries but now returns 404; /why-ads is in the same state.",
+      "recommendation": "Restore the guide from the archived outline (expand it) or permanently 301 both URLs to relevant pages.",
+      "effort": "Medium",
+      "surface": "Codebase/CMS",
+      "verify_check": "The guide URL returns 200 with a matching H1 and unique title, or 301 to a relevant page."
+    },
+    {
+      "title": "Unsourced trust claim",
+      "severity": "High",
+      "description": "\"Trusted by 300K+ people\" has no link, date or definition. A third-party profile repeats 20K+ first-month users and 300K+ visitors, so the number is plausible but unverifiable on-page.",
+      "recommendation": "Link the claim to its source or restate it in verifiable terms (e.g. a dated GitHub or analytics reference).",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "The claim on the page links to a public source that states the same number."
+    },
+    {
+      "title": "No author, organisation or trust page",
+      "severity": "High",
+      "description": "The site never explains who runs it, how it is funded, what the signaling server logs, or where the code lives. The author blog and GitHub repo exist but are not linked from an About page.",
+      "recommendation": "Publish /about with the trust model, author profile, source link and funding, then link it from the footer.",
+      "effort": "Medium",
+      "surface": "Codebase/CMS",
+      "verify_check": "/about returns 200 and is linked from the footer with a descriptive anchor."
+    },
+    {
+      "title": "Rename banner outranks the value proposition",
+      "severity": "Medium",
+      "description": "The first text on the page is \"Looking for a new name for this site. Got an idea? Ping me on X.\", above the H1.",
+      "recommendation": "Move the naming request to the footer or a blog post.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "The banner no longer precedes the H1 in the rendered DOM."
+    }
+  ]
+}

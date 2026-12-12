@@ -1,5 +1,7 @@
 import type { IceServer, SignalData } from '@airdelivery/protocol';
-import { TURN_FALLBACK_DELAY_MS, directOnlyIceServers, isTurnServer } from './ice';
+import { TURN_FALLBACK_DELAY_MS, isTurnServer } from './ice';
+
+type CandidateInit = Extract<SignalData, { kind: 'candidate' }>['candidate'];
 
 export type PeerStatus =
   | 'idle'
@@ -43,6 +45,27 @@ function countCandidate(summary: CandidateSummary, candidateType: unknown): void
   else if (candidateType === 'relay') summary.relay += 1;
 }
 
+/** True for TURN candidates, with a string fallback for older browsers. */
+export function isRelayCandidate(candidate: RTCIceCandidate): boolean {
+  if (candidate.type) return candidate.type === 'relay';
+  return /\btyp\s+relay\b/i.test(candidate.candidate);
+}
+
+/**
+ * Remove relay candidates from an SDP before sending it. TURN gathering starts
+ * immediately, but the peer must not be able to form a relay pair until we
+ * deliberately trickle those candidates after the direct grace period.
+ */
+export function stripRelayCandidates(sdp: string): string {
+  if (!/\btyp relay\b/i.test(sdp)) return sdp;
+
+  // Also drop the early end-of-candidates marker: the stripped relay
+  // candidates are trickled later, so the peer must stay open for them.
+  return sdp
+    .replace(/^a=candidate:.*\btyp relay\b.*(?:\r?\n|$)/gim, '')
+    .replace(/^a=end-of-candidates(?:\r?\n|$)/gim, '');
+}
+
 type Events = {
   status: PeerStatus;
   channels: { file: RTCDataChannel | null; control: RTCDataChannel | null };
@@ -72,13 +95,12 @@ export class PeerSession {
   private closed = false;
   private started = false;
   private turnEnabled = false;
+  private relayCandidates: CandidateInit[] = [];
   private readonly allIceServers: IceServer[];
-  private readonly directIceServers: IceServer[];
   private readonly hasTurn: boolean;
 
   constructor(private options: PeerSessionOptions) {
     this.allIceServers = options.iceServers;
-    this.directIceServers = directOnlyIceServers(options.iceServers);
     this.hasTurn = options.iceServers.some(isTurnServer);
   }
 
@@ -95,13 +117,17 @@ export class PeerSession {
     this.started = true;
 
     const pc = new RTCPeerConnection({
-      // Start without TURN so a direct host/STUN path is always tried first.
-      // `enableTurn` adds the relay servers only if this fails.
-      iceServers: this.directIceServers,
+      // TURN is configured immediately so relay candidates are already
+      // gathered if direct fails. Relay candidates are held back by
+      // `onicecandidate` and the SDP filter, so a working host/STUN pair is
+      // still always preferred — but the fallback needs no ICE restart.
+      iceServers: this.allIceServers,
       iceTransportPolicy: 'all',
       bundlePolicy: 'max-bundle',
       rtcpMuxPolicy: 'require',
-      iceCandidatePoolSize: 2,
+      // A nonzero pool can put relay candidates into the first SDP, which
+      // would defeat the gating below. Trickle everything instead.
+      iceCandidatePoolSize: 0,
     });
     this.pc = pc;
 
@@ -109,15 +135,21 @@ export class PeerSession {
 
     pc.onicecandidate = (event) => {
       if (!event.candidate || this.closed) return;
-      this.options.sendSignal(this.options.remoteSessionId, {
-        kind: 'candidate',
-        candidate: {
-          candidate: event.candidate.candidate,
-          sdpMid: event.candidate.sdpMid,
-          sdpMLineIndex: event.candidate.sdpMLineIndex,
-          usernameFragment: event.candidate.usernameFragment,
-        },
-      });
+
+      const candidate: CandidateInit = {
+        candidate: event.candidate.candidate,
+        sdpMid: event.candidate.sdpMid,
+        sdpMLineIndex: event.candidate.sdpMLineIndex,
+        usernameFragment: event.candidate.usernameFragment,
+      };
+
+      // Hold relay candidates until direct has had a fair chance.
+      if (!this.turnEnabled && isRelayCandidate(event.candidate)) {
+        this.relayCandidates.push(candidate);
+        return;
+      }
+
+      this.sendCandidate(candidate);
     };
 
     pc.onnegotiationneeded = () => {
@@ -132,6 +164,9 @@ export class PeerSession {
         this.restartAttempts = 0;
         this.clearDisconnectTimer();
         this.clearTurnTimer();
+        // A direct pair won; relay candidates are no longer useful. If the
+        // connection fails later, `enableTurn` restarts ICE and re-gathers.
+        this.relayCandidates = [];
         // The PC can connect before the SCTP data channels open; the channel
         // open handler is the real "ready" signal.
         this.options.emit(
@@ -235,7 +270,7 @@ export class PeerSession {
           kind: 'description',
           description: {
             type: pc.localDescription.type,
-            sdp: pc.localDescription.sdp,
+            sdp: stripRelayCandidates(pc.localDescription.sdp),
           },
         });
       }
@@ -289,9 +324,9 @@ export class PeerSession {
 
       await pc.setRemoteDescription(description);
 
-      // ICE now has both ends. Start the relay countdown here so slow
-      // signaling is not mistaken for a blocked direct path.
-      this.scheduleTurnFallback(!this.options.polite);
+      // ICE now has both ends. Start the direct-path grace period here so
+      // slow signaling is not mistaken for a blocked direct path.
+      this.scheduleRelayRelease();
 
       if (description.type === 'offer') {
         const answer = await pc.createAnswer();
@@ -301,7 +336,7 @@ export class PeerSession {
             kind: 'description',
             description: {
               type: pc.localDescription.type,
-              sdp: pc.localDescription.sdp,
+              sdp: stripRelayCandidates(pc.localDescription.sdp),
             },
           });
         }
@@ -331,17 +366,23 @@ export class PeerSession {
     }
   }
 
-  private scheduleTurnFallback(initiator: boolean): void {
+  private sendCandidate(candidate: CandidateInit): void {
+    this.options.sendSignal(this.options.remoteSessionId, { kind: 'candidate', candidate });
+  }
+
+  /**
+   * Wait out the direct-path grace period, then trickle the relay candidates
+   * that were held back. Both peers use the same delay: no renegotiation is
+   * needed, so there is no glare to avoid.
+   */
+  private scheduleRelayRelease(): void {
     if (!this.hasTurn || this.turnEnabled || this.turnTimer) return;
-    // The initiator drives the relay restart first. The other side waits
-    // longer, then does the same only if the connection is still not up.
-    const delay = initiator ? TURN_FALLBACK_DELAY_MS : TURN_FALLBACK_DELAY_MS * 2;
     this.turnTimer = setTimeout(() => {
       this.turnTimer = null;
       if (this.closed || !this.pc) return;
       if (this.pc.connectionState === 'connected') return;
-      this.enableTurn();
-    }, delay);
+      this.releaseRelayCandidates();
+    }, TURN_FALLBACK_DELAY_MS);
   }
 
   private clearTurnTimer(): void {
@@ -349,34 +390,18 @@ export class PeerSession {
     this.turnTimer = null;
   }
 
-  /**
-   * Swap the relay servers into the live connection. Data channels and the
-   * remote description survive, so this only costs a fresh ICE gathering pass.
-   */
-  private configureTurn(): boolean {
-    const pc = this.pc;
-    if (!pc || this.closed || this.turnEnabled || !this.hasTurn) return false;
-    try {
-      pc.setConfiguration({
-        iceServers: this.allIceServers,
-        iceTransportPolicy: 'all',
-        bundlePolicy: 'max-bundle',
-        rtcpMuxPolicy: 'require',
-        iceCandidatePoolSize: 2,
-      });
-      this.turnEnabled = true;
-      return true;
-    } catch (error) {
-      this.options.emit(
-        'error',
-        error instanceof Error ? error.message : 'Could not enable the TURN relay',
-      );
-      return false;
-    }
+  /** Send every held-back relay candidate and let later ones trickle through. */
+  private releaseRelayCandidates(): void {
+    if (this.turnEnabled) return;
+    this.turnEnabled = true;
+
+    const candidates = this.relayCandidates;
+    this.relayCandidates = [];
+    for (const candidate of candidates) this.sendCandidate(candidate);
   }
 
   private enableTurn(): void {
-    if (!this.configureTurn()) return;
+    this.releaseRelayCandidates();
     if (!this.restartIce()) return;
     // Not every browser fires negotiationneeded for a programmatic restart.
     void this.negotiate();

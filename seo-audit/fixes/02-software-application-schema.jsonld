@@ -1,0 +1,34 @@
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "@id": "https://airdelivery.site/#app",
+  "name": "AirDelivery",
+  "url": "https://airdelivery.site/",
+  "description": "Free peer-to-peer file sharing in the browser. Files stream directly between devices over an encrypted WebRTC data channel; the server only exchanges connection details.",
+  "applicationCategory": "UtilitiesApplication",
+  "applicationSubCategory": "File Transfer",
+  "operatingSystem": "Any device with a modern web browser",
+  "browserRequirements": "Requires JavaScript, WebRTC and a modern browser (Chrome, Edge, Firefox, Safari)",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD",
+    "availability": "https://schema.org/InStock"
+  },
+  "featureList": [
+    "Direct browser-to-browser transfer over WebRTC",
+    "No uploads and no server-side file storage",
+    "No account or install required",
+    "No artificial file-size limit",
+    "Encrypted data channel (DTLS); TURN relay only forwards ciphertext",
+    "Connect with a four-character code, link, QR code, or LAN fast connect",
+    "Folder transfers with a chosen save folder",
+    "Session reconnect and checksum verification"
+  ],
+  "publisher": { "@id": "https://airdelivery.site/#organization" },
+  "sameAs": [
+    "https://github.com/yjid/airdelivery",
+    "https://x.com/imgochi"
+  ]
+}

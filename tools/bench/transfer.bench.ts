@@ -25,7 +25,9 @@ test(`measure a ${SIZE_MB} MB browser-to-browser transfer`, async ({ browser }) 
 
   const start = Date.now();
   await receiver.goto(`/?code=${code}`);
-  await expect(receiver.getByText('Checksum verified').first()).toBeVisible({ timeout: 180_000 });
+  await expect(receiver.getByText('Checksum verified').filter({ visible: true })).toBeVisible({
+    timeout: 180_000,
+  });
   const seconds = (Date.now() - start) / 1000;
 
   console.log('');

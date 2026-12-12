@@ -50,7 +50,7 @@ These are protocol facts, not a universal throughput promise:
 | Framing overhead at full payload | **0.011%**                            |
 | Per-chunk timer                  | **0 ms** — backpressure driven        |
 | File data stored on a server     | **0 bytes**                           |
-| Main-thread hashing              | **0 bytes** — SHA-256 in a Web Worker |
+| Main-thread hashing              | **0 bytes** — BLAKE3 in a Web Worker |
 | In-memory receive fallback       | **256 MB**                            |
 | Room code entropy                | **~20.7 bits** (4 × base36, rate-limited) |
 | Peers per drop                   | **2**                                 |

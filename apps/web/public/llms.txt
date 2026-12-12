@@ -1,0 +1,24 @@
+# AirDelivery
+
+> AirDelivery sends files and folders directly between two browsers over an encrypted WebRTC connection. No uploads, no server-side file storage, no account, and no artificial size limit. Free, open source, works on phones, tablets and desktops.
+
+AirDelivery is a browser-based peer-to-peer file transfer tool. Files stream from device to device; the signaling server only exchanges connection details (SDP/ICE) and never receives file names or contents. When NAT or a firewall blocks a direct path, an encrypted TURN relay carries ciphertext.
+
+## Pages
+
+- [AirDelivery](https://airdelivery.site/): the app and a three-step explanation of how a transfer works.
+- [Supporters & Sponsors](https://airdelivery.site/supporters): the people and teams funding the project.
+- [Source code](https://github.com/yjid/airdelivery): GPL-3.0 monorepo (Next.js web app, Bun workspace, signaling service).
+
+## Facts
+
+- Cost: free, no account, no ads.
+- Platforms: any modern browser with WebRTC support (Chrome, Edge, Firefox, Safari).
+- Pairing: four-character code, share link, QR code, or LAN "Fast connect".
+- Transfer: 256 KB frames, direct when possible, encrypted relay when not.
+- Limits: no server-side size cap; very large files need a chosen save folder because they are not buffered in memory.
+
+## Contact
+
+- Feedback: https://github.com/yjid/airdelivery/issues/new?template=feedback.yml
+- X: https://x.com/imgochi

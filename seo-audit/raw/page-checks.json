@@ -1,0 +1,134 @@
+{
+  "url": "https://airdelivery.site",
+  "source": "file",
+  "status_code": null,
+  "headers_available": false,
+  "facts": {
+    "title": "AirDelivery \u2014 Direct, private file sharing",
+    "title_length": 42,
+    "title_count": 1,
+    "meta_description": "Send files and folders directly between browsers with WebRTC. No uploads, no accounts, no artificial size limits. Direct when possible, encrypted TURN relay when NAT gets in the way.",
+    "meta_description_length": 182,
+    "h1": [
+      "Drop files here"
+    ],
+    "h1_count": 1,
+    "heading_level_skips": 0,
+    "template_heading_level_skips": 0,
+    "canonical": "https://airdelivery.site",
+    "canonical_status": "self",
+    "canonical_note": null,
+    "meta_robots": "robots: index, follow",
+    "x_robots_tag": null,
+    "x_robots_other_agents": [],
+    "hreflang_count": 0,
+    "lang": "en",
+    "has_doctype": true,
+    "meta_charset": "utf-8",
+    "header_charset": null,
+    "has_viewport": true,
+    "images": {
+      "total": 3,
+      "missing_alt": 0,
+      "empty_alt": 1,
+      "missing_dimensions": 0,
+      "first_image_lazy": false
+    },
+    "links": {
+      "total": 13,
+      "without_text": 0,
+      "generic_anchor": 0,
+      "http_on_https": 0
+    },
+    "mixed_content": 0,
+    "url": {
+      "length": 24,
+      "query_params": []
+    },
+    "html_bytes": 56372,
+    "dom": {
+      "nodes": 310,
+      "max_depth": 14,
+      "max_children": 58,
+      "widest_element": "head"
+    },
+    "open_graph": {
+      "og:title": "AirDelivery \u2014 Direct, private file sharing",
+      "og:description": "Send files and folders directly between browsers with WebRTC. No uploads, no accounts, no artificial size limits. Direct when possible, encrypted TURN relay when NAT gets in the way.",
+      "og:url": "https://airdelivery.site",
+      "og:site_name": "AirDelivery",
+      "og:locale": "en_US",
+      "og:image": "https://airdelivery.site/og-banner.png",
+      "og:image:width": "1200",
+      "og:image:height": "630",
+      "og:image:alt": "AirDelivery \u2014 peer-to-peer file sharing",
+      "og:type": "website"
+    },
+    "jsonld_blocks": 1,
+    "jsonld_invalid": 0,
+    "word_count": 65,
+    "words_measured": true,
+    "title_relevance": 0.0,
+    "description_relevance": 0.33
+  },
+  "findings": [
+    {
+      "id": "meta-description-too-long",
+      "severity": "Medium",
+      "message": "The meta description is longer than 160 characters and may be truncated in results. This is a display heuristic, not a published search engine limit.",
+      "evidence": "182 characters: Send files and folders directly between browsers with WebRTC. No uploads, no accounts, no artificial size limits. Direct when possible, encrypted TURN relay when NAT gets in the way."
+    },
+    {
+      "id": "duplicate-meta-tags",
+      "severity": "Medium",
+      "message": "The same title, meta tag or canonical appears more than once, so it is unclear which one search engines and social platforms read.",
+      "evidence": "canonical x2",
+      "count": 1
+    },
+    {
+      "id": "thin-content",
+      "severity": "Medium",
+      "message": "The page has fewer than 200 words of visible body text. Google has no minimum word count, so this is not a ranking rule. Check that the page fully answers what a visitor came for.",
+      "evidence": "65 words of visible body text"
+    },
+    {
+      "id": "title-not-reflected-in-content",
+      "severity": "Medium",
+      "message": "Most significant words of the title do not appear in the visible page text.",
+      "evidence": "0% of title terms found in the body; missing: airdelivery, direct, file, private, sharing"
+    }
+  ],
+  "not_checked": [
+    {
+      "id": "noindex-header",
+      "reason": "no response headers were supplied"
+    },
+    {
+      "id": "charset-mismatch",
+      "reason": "no response headers were supplied"
+    }
+  ],
+  "thresholds": {
+    "title_min_chars": 30,
+    "title_max_chars": 60,
+    "meta_description_min_chars": 120,
+    "meta_description_max_chars": 160,
+    "url_max_chars": 100,
+    "html_max_bytes": 2000000,
+    "thin_content_min_words": 200,
+    "dom_max_depth": 32,
+    "dom_max_children": 60,
+    "title_relevance_min": 0.3,
+    "description_relevance_min": 0.2,
+    "relevance_min_words": 50,
+    "evidence_max_chars": 200
+  },
+  "summary": {
+    "Critical": 0,
+    "High": 0,
+    "Medium": 4,
+    "Low": 0,
+    "total": 4,
+    "checks_run": 45
+  }
+}

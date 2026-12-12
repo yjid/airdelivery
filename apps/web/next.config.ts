@@ -23,6 +23,15 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react'],
   },
+  async redirects() {
+    return [
+      // Removed pages that were indexed and still appear in search results.
+      // /guide/p2p-file-sharing is live again at its original URL.
+      { source: '/why-ads', destination: '/', permanent: false },
+      // Legacy room links from the previous app version (now ?code=...).
+      { source: '/flight/:code', destination: '/', permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

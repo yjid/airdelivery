@@ -1,0 +1,48 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://airdelivery.site/#organization",
+      "name": "AirDelivery",
+      "url": "https://airdelivery.site/",
+      "logo": {
+        "@type": "ImageObject",
+        "@id": "https://airdelivery.site/#logo",
+        "url": "https://airdelivery.site/icons/512.png",
+        "contentUrl": "https://airdelivery.site/icons/512.png",
+        "width": 512,
+        "height": 512,
+        "caption": "AirDelivery"
+      },
+      "image": { "@id": "https://airdelivery.site/#logo" },
+      "description": "AirDelivery sends files and folders directly between browsers over encrypted WebRTC. No uploads, no accounts, no artificial size limits.",
+      "founder": {
+        "@type": "Person",
+        "name": "Yash Jangid",
+        "url": "https://www.yashjangid.dev/",
+        "sameAs": ["https://x.com/imgochi"]
+      },
+      "sameAs": [
+        "https://x.com/imgochi",
+        "https://github.com/yjid/airdelivery"
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "url": "https://github.com/yjid/airdelivery/issues/new?template=feedback.yml",
+        "availableLanguage": "English"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://airdelivery.site/#website",
+      "url": "https://airdelivery.site/",
+      "name": "AirDelivery",
+      "description": "Peer-to-peer file sharing with no size limits, no cloud storage and end-to-end encryption.",
+      "publisher": { "@id": "https://airdelivery.site/#organization" },
+      "inLanguage": "en",
+      "logo": { "@id": "https://airdelivery.site/#logo" }
+    }
+  ]
+}

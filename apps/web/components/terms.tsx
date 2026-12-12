@@ -2,6 +2,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import Link from 'next/link';
 
 export type TermsModalProps = {
   show: boolean;
@@ -120,6 +121,22 @@ export default function TermsModal({ show, onClose, onAccept }: TermsModalProps)
             </button>
           </div>
         )}
+
+        <p className="mt-6 text-xs text-zinc-500 dark:text-zinc-400">
+          <Link
+            href="/terms"
+            className="underline underline-offset-2 hover:text-zinc-700 dark:hover:text-zinc-200"
+          >
+            Full terms
+          </Link>{' '}
+          ·{' '}
+          <Link
+            href="/privacy"
+            className="underline underline-offset-2 hover:text-zinc-700 dark:hover:text-zinc-200"
+          >
+            Privacy policy
+          </Link>
+        </p>
       </div>
     </div>
   );

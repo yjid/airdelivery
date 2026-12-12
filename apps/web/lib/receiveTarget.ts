@@ -2,8 +2,9 @@
 
 import { dedupeName, sanitizeRelativePath } from '@airdelivery/protocol/paths';
 import { createFileWriter, hasSaveDirectory } from './fsAccess';
+import { MEMORY_LIMIT } from './constants';
 
-export const MEMORY_LIMIT = 256 * 1024 * 1024;
+export { MEMORY_LIMIT };
 
 type TargetWriter = {
   write: (chunk: Uint8Array) => Promise<void>;
@@ -50,7 +51,11 @@ async function existingNames(dir: FileSystemDirectoryHandle): Promise<Set<string
   return names;
 }
 
-async function createOpfsWriter(path: string) {
+/**
+ * Main-thread OPFS fallback for browsers without sync access handles in a
+ * worker. Slower than the worker path, but keeps Firefox/Safari working.
+ */
+async function createOpfsWriterFallback(path: string) {
   const safePath = sanitizeRelativePath(path);
   if (!safePath) throw new ReceiveTargetError('Unsafe file path', 'UNSAFE_PATH');
 
@@ -80,6 +85,133 @@ async function createOpfsWriter(path: string) {
     getFile: () => fileHandle.getFile(),
     remove: () => dir.removeEntry(fileName).catch(() => undefined),
   };
+}
+
+async function directoryForPath(path: string): Promise<{
+  dir: FileSystemDirectoryHandle;
+  name: string;
+}> {
+  const segments = path.split('/');
+  const name = segments.pop() || 'file';
+  let dir = await navigator.storage.getDirectory();
+  for (const segment of segments) {
+    dir = await dir.getDirectoryHandle(segment);
+  }
+  return { dir, name };
+}
+
+type OpfsWorkerRequest =
+  | { type: 'open'; path: string }
+  | { type: 'write'; buffer: ArrayBuffer }
+  | { type: 'close' }
+  | { type: 'abort' };
+
+type OpfsWorkerResponse =
+  | { id: number; type: 'opened'; fileName: string; directoryPath: string }
+  | { id: number; type: 'written' | 'closed' | 'aborted' }
+  | { id: number; type: 'error'; message: string };
+
+/**
+ * OPFS through a dedicated worker with a synchronous access handle. Writing
+ * disk-backed files on the main thread is the slowest part of a large receive;
+ * this keeps the SCTP receive loop and the UI responsive.
+ */
+async function createOpfsWriterWorker(path: string) {
+  if (typeof Worker === 'undefined') throw new Error('Web Workers unavailable');
+
+  const worker = new Worker(new URL('../workers/opfsWriter.worker.ts', import.meta.url), {
+    type: 'module',
+  });
+
+  const pending = new Map<
+    number,
+    { resolve: (value: OpfsWorkerResponse) => void; reject: (error: Error) => void }
+  >();
+  let nextId = 1;
+  let failed: Error | null = null;
+
+  const failAll = (error: Error) => {
+    failed = error;
+    for (const entry of pending.values()) entry.reject(error);
+    pending.clear();
+  };
+
+  worker.onmessage = (event: MessageEvent<OpfsWorkerResponse>) => {
+    const message = event.data;
+    const entry = pending.get(message.id);
+    if (!entry) return;
+    pending.delete(message.id);
+    if (message.type === 'error') entry.reject(new Error(message.message));
+    else entry.resolve(message);
+  };
+  worker.onerror = (event) => failAll(new Error(event.message || 'OPFS worker failed'));
+
+  const request = (
+    message: OpfsWorkerRequest,
+    transfer: Transferable[] = [],
+  ): Promise<OpfsWorkerResponse> =>
+    new Promise((resolve, reject) => {
+      if (failed) {
+        reject(failed);
+        return;
+      }
+      const id = nextId++;
+      pending.set(id, { resolve, reject });
+      worker.postMessage({ ...message, id }, transfer);
+    });
+
+  try {
+    const opened = (await request({ type: 'open', path })) as Extract<
+      OpfsWorkerResponse,
+      { type: 'opened' }
+    >;
+
+    return {
+      fileName: opened.fileName,
+      directoryPath: opened.directoryPath,
+      writer: {
+        write: async (chunk: Uint8Array) => {
+          // Merged batches own their whole buffer, so hand it to the worker
+          // without another copy. A lone frame view still needs a copy.
+          if (chunk.byteOffset === 0 && chunk.byteLength === chunk.buffer.byteLength) {
+            await request({ type: 'write', buffer: chunk.buffer as ArrayBuffer }, [chunk.buffer]);
+            return;
+          }
+
+          const copy = chunk.slice();
+          await request({ type: 'write', buffer: copy.buffer }, [copy.buffer]);
+        },
+        close: async () => {
+          await request({ type: 'close' });
+          worker.terminate();
+        },
+        abort: async () => {
+          await request({ type: 'abort' }).catch(() => undefined);
+          worker.terminate();
+        },
+      } satisfies TargetWriter,
+      getFile: async () => {
+        const { dir, name } = await directoryForPath(opened.directoryPath);
+        return (await dir.getFileHandle(name)).getFile();
+      },
+      remove: async () => {
+        const { dir, name } = await directoryForPath(opened.directoryPath);
+        await dir.removeEntry(name).catch(() => undefined);
+      },
+    };
+  } catch (error) {
+    failAll(error instanceof Error ? error : new Error('OPFS worker failed'));
+    worker.terminate();
+    throw error;
+  }
+}
+
+async function createOpfsWriter(path: string) {
+  try {
+    return await createOpfsWriterWorker(path);
+  } catch {
+    return createOpfsWriterFallback(path);
+  }
 }
 
 function createMemoryWriter() {
@@ -153,6 +285,9 @@ export async function createReceiveTarget(path: string, size: number): Promise<R
         'NO_STORAGE',
       );
     }
+
+    // Ask for persistent storage so the OS does not evict a large staged file.
+    void navigator.storage?.persist?.().catch(() => undefined);
 
     const opfs = await createOpfsWriter(safePath);
     return {

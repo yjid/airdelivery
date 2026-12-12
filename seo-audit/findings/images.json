@@ -1,0 +1,39 @@
+{
+  "category": "Images",
+  "generated_at": "2026-12-13",
+  "score": 78,
+  "weight": 5,
+  "what_works": [
+    "All images have width/height or aspect ratio; no CLS from images",
+    "Alt text present except one correctly decorative avatar; srcset via next/image"
+  ],
+  "findings": [
+    {
+      "title": "JSON-LD logo is a 48x48 favicon",
+      "severity": "High",
+      "description": "Organization.logo references favicon.ico while the real logo is icons/512.png.",
+      "recommendation": "Point both logo nodes at icons/512.png. See fixes/01-organization-schema.jsonld.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "Both logo URLs return a 512x512 image/png."
+    },
+    {
+      "title": "One Open Graph image for every route",
+      "severity": "Medium",
+      "description": "The homepage banner is reused on /supporters and the 404 page, so shares of different pages look identical.",
+      "recommendation": "Add per-route openGraph.images for supporters and future guides.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "Each indexable route has a distinct og:image URL that returns 200."
+    },
+    {
+      "title": "OG banner is a 225 KB PNG",
+      "severity": "Low",
+      "description": "Within platform limits but compressible by roughly 40% with quantization or JPEG.",
+      "recommendation": "Ship an optimised PNG or high-quality JPEG at 1200x630; keep PNG/JPEG rather than WebP for crawler compatibility.",
+      "effort": "Low",
+      "surface": "Codebase/CMS",
+      "verify_check": "og:image is under 150 KB and still 1200x630."
+    }
+  ]
+}

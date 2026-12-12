@@ -43,7 +43,9 @@ const WebRTCActionsContext = createContext<WebRTCActions | null>(null);
 
 export function WebRTCProvider({ children }: { children: ReactNode }) {
   const webRTC = useWebRTC();
-  const fileTrans = useFileTransfer(webRTC.dataChannel, webRTC.controlChannel);
+  const fileTrans = useFileTransfer(webRTC.dataChannel, webRTC.controlChannel, {
+    rttMs: webRTC.connection.rttMs,
+  });
 
   const actions = useMemo<WebRTCActions>(
     () => ({

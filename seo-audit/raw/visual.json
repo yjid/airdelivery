@@ -1,0 +1,23 @@
+{
+  "url": "https://airdelivery.site",
+  "above_fold": {
+    "h1_visible": false,
+    "cta_visible": false,
+    "hero_image": null
+  },
+  "mobile": {
+    "viewport_meta": false,
+    "horizontal_scroll": false,
+    "touch_targets_ok": true
+  },
+  "layout": {
+    "overlapping_elements": [],
+    "text_overflow": []
+  },
+  "fonts": {
+    "base_size": null,
+    "readable": true
+  },
+  "sandbox": true,
+  "error": "Page load timed out after 30000ms"
+}

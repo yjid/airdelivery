@@ -106,10 +106,37 @@ export default function FooterStrip() {
               ·
             </span>
             <Link
+              href="/privacy"
+              className="whitespace-nowrap transition hover:text-zinc-900 dark:hover:text-white"
+            >
+              Privacy
+            </Link>
+            <span aria-hidden className="text-zinc-300 dark:text-zinc-600">
+              ·
+            </span>
+            <Link
               href="/supporters"
               className="whitespace-nowrap transition hover:text-zinc-900 dark:hover:text-white"
             >
               Supporters
+            </Link>
+            <span aria-hidden className="text-zinc-300 dark:text-zinc-600">
+              ·
+            </span>
+            <Link
+              href="/guide/p2p-file-sharing"
+              className="whitespace-nowrap transition hover:text-zinc-900 dark:hover:text-white"
+            >
+              Guides
+            </Link>
+            <span aria-hidden className="text-zinc-300 dark:text-zinc-600">
+              ·
+            </span>
+            <Link
+              href="/about"
+              className="whitespace-nowrap transition hover:text-zinc-900 dark:hover:text-white"
+            >
+              About
             </Link>
             <span aria-hidden className="text-zinc-300 dark:text-zinc-600 sm:hidden">
               ·
@@ -213,10 +240,28 @@ export default function FooterStrip() {
                 Terms
               </button>
               <Link
+                href="/privacy"
+                className="inline-flex min-h-8 items-center rounded px-1 transition hover:text-zinc-900 dark:hover:text-white"
+              >
+                Privacy
+              </Link>
+              <Link
                 href="/supporters"
                 className="inline-flex min-h-8 items-center rounded px-1 transition hover:text-zinc-900 dark:hover:text-white"
               >
                 Supporters
+              </Link>
+              <Link
+                href="/guide/p2p-file-sharing"
+                className="inline-flex min-h-8 items-center rounded px-1 transition hover:text-zinc-900 dark:hover:text-white"
+              >
+                Guides
+              </Link>
+              <Link
+                href="/about"
+                className="inline-flex min-h-8 items-center rounded px-1 transition hover:text-zinc-900 dark:hover:text-white"
+              >
+                About
               </Link>
               <a
                 href={FEEDBACK_URL}
