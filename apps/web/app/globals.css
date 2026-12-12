@@ -381,23 +381,102 @@ html:not(.dark):not(.light) body {
   opacity: 1;
 }
 
-.dropzone-shell.is-dragging h1 {
+.dropzone-title {
+  position: relative;
+  isolation: isolate;
+  color: currentColor;
+  background-image: linear-gradient(
+    100deg,
+    currentColor 0%,
+    currentColor 28%,
+    var(--cobalt) 42%,
+    #a879ff 49%,
+    #ef8fc2 54%,
+    currentColor 67%,
+    currentColor 100%
+  );
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: dropzone-title-shimmer 4.5s ease-in-out infinite;
+}
+
+.dropzone-title-word {
+  display: inline-block;
+  margin-inline-end: 0.24em;
+}
+
+.dropzone-title-letter {
+  display: inline-block;
+  animation: dropzone-letter-pop 700ms cubic-bezier(0.18, 0.89, 0.32, 1.35) both;
+}
+
+.dropzone-title::before,
+.dropzone-title::after {
+  position: absolute;
+  z-index: -1;
   color: var(--cobalt);
-  animation: dropzone-title-pop 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  -webkit-text-fill-color: var(--cobalt);
+  pointer-events: none;
+}
+
+.dropzone-title::before {
+  content: '✦';
+  top: -0.18em;
+  right: 8%;
+  font-size: 0.32em;
+  animation: dropzone-twinkle 2.4s ease-in-out infinite;
+}
+
+.dropzone-title::after {
+  content: '✧';
+  bottom: -0.12em;
+  left: 10%;
+  font-size: 0.24em;
+  animation: dropzone-twinkle 2.4s ease-in-out 1.2s infinite;
+}
+
+.dropzone-shell.is-dragging .dropzone-title {
+  filter: drop-shadow(0 0 0.3em color-mix(in srgb, var(--cobalt) 48%, transparent));
+}
+
+@keyframes dropzone-title-shimmer {
+  50% {
+    background-position: 0 0;
+  }
+}
+
+@keyframes dropzone-letter-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(0.38em) rotate(-8deg) scale(0.72);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-0.1em) rotate(3deg) scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0) scale(1);
+  }
+}
+
+@keyframes dropzone-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.6) rotate(-18deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2) rotate(14deg);
+  }
 }
 
 @keyframes dropzone-beam-turn {
   to {
     --dropzone-beam-angle: 360deg;
-  }
-}
-
-@keyframes dropzone-title-pop {
-  from {
-    transform: translateY(3px) scale(0.98);
-  }
-  to {
-    transform: translateY(0) scale(1);
   }
 }
 
@@ -408,9 +487,23 @@ html:not(.dark):not(.light) body {
 
   .dropzone-shell,
   .dropzone-beam,
-  .dropzone-shell.is-dragging h1 {
+  .dropzone-title,
+  .dropzone-title-letter,
+  .dropzone-title::before,
+  .dropzone-title::after {
     animation: none;
     transition: none;
+  }
+
+  .dropzone-title {
+    background-image: none;
+    color: currentColor;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  .dropzone-shell.is-dragging .dropzone-title {
+    color: var(--cobalt);
+    filter: none;
   }
 
   .dropzone-shell:hover,
