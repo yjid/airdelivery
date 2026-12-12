@@ -1,0 +1,22 @@
+{
+  "name": "@airdelivery/signaling",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Free, edge-hosted signaling for AirDelivery: Cloudflare Worker + Durable Objects.",
+  "scripts": {
+    "dev": "bun --watch src/dev.ts",
+    "dev:cf": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@airdelivery/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251201.0",
+    "@types/bun": "latest",
+    "wrangler": "^4.50.0"
+  }
+}

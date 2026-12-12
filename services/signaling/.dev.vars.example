@@ -1,0 +1,14 @@
+# Local development (copy to .dev.vars for wrangler dev)
+# Bun dev server reads .env automatically.
+
+ALLOWED_ORIGINS=http://localhost:3000,https://airdelivery.site
+
+# Cloudflare Realtime TURN (1 TB/month free egress).
+# Create a TURN key in the Cloudflare dashboard, then set these.
+# TURN_KEY_ID=
+# TURN_API_TOKEN=
+
+# Or use any coturn / Open Relay account:
+# TURN_URL=turn:turn.example.com:3478?transport=udp,turns:turn.example.com:5349?transport=tcp
+# TURN_USERNAME=
+# TURN_CREDENTIAL=

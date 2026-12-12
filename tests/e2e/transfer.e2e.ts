@@ -1,0 +1,77 @@
+import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+const CONTENT = 'hello from the airdelivery end-to-end test\n';
+
+test('two browsers transfer a file over WebRTC', async ({ browser }) => {
+  const senderContext = await browser.newContext();
+  const receiverContext = await browser.newContext();
+  const sender = await senderContext.newPage();
+  const receiver = await receiverContext.newPage();
+
+  const senderErrors: string[] = [];
+  const receiverErrors: string[] = [];
+  sender.on('pageerror', (error) => senderErrors.push(error.message));
+  receiver.on('pageerror', (error) => receiverErrors.push(error.message));
+
+  await sender.goto('/');
+  await sender
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: 'hello.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(CONTENT),
+    });
+
+  await sender.waitForURL(/\/flight\/[0-9A-Z-]+/, { timeout: 20_000 });
+  const code = sender.url().split('/').pop();
+  expect(code).toBeTruthy();
+
+  await receiver.goto(`/flight/${code}`);
+  await expect(receiver.getByText(/connected/i).first()).toBeVisible({ timeout: 30_000 });
+
+  await expect(receiver.getByText('hello.txt').first()).toBeVisible({ timeout: 30_000 });
+  await expect(receiver.getByText('Checksum verified').first()).toBeVisible({ timeout: 30_000 });
+
+  const downloadPromise = receiver.waitForEvent('download');
+  await receiver.getByTitle('Download').first().click();
+  const download = await downloadPromise;
+  const path = await download.path();
+  expect(path).toBeTruthy();
+  const downloaded = await readFile(path!, 'utf8');
+  expect(downloaded).toBe(CONTENT);
+
+  expect(senderErrors).toEqual([]);
+  expect(receiverErrors).toEqual([]);
+});
+
+test('multi-chunk file arrives intact', async ({ browser }) => {
+  const content = Buffer.alloc(2.5 * 1024 * 1024, 0x41);
+  const senderContext = await browser.newContext();
+  const receiverContext = await browser.newContext();
+  const sender = await senderContext.newPage();
+  const receiver = await receiverContext.newPage();
+
+  await sender.goto('/');
+  await sender.locator('input[type="file"]').first().setInputFiles({
+    name: 'big.bin',
+    mimeType: 'application/octet-stream',
+    buffer: content,
+  });
+
+  await sender.waitForURL(/\/flight\/[0-9A-Z-]+/, { timeout: 20_000 });
+  const code = sender.url().split('/').pop();
+  await receiver.goto(`/flight/${code}`);
+
+  await expect(receiver.getByText('big.bin').first()).toBeVisible({ timeout: 30_000 });
+  await expect(receiver.getByText('Checksum verified').first()).toBeVisible({ timeout: 60_000 });
+
+  const downloadPromise = receiver.waitForEvent('download');
+  await receiver.getByTitle('Download').first().click();
+  const download = await downloadPromise;
+  const path = await download.path();
+  const stat = await readFile(path!);
+  expect(stat.byteLength).toBe(content.byteLength);
+  expect(stat.equals(content)).toBe(true);
+});

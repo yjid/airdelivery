@@ -1,0 +1,61 @@
+name: Bug report
+description: Something broke or a transfer failed
+title: '[bug]: '
+labels: ['bug', 'needs triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Transfer bugs are much easier to fix with browser, OS and network details.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what actually happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the site on ...
+        2. Drop a ...
+        3. Join from ...
+    validations:
+      required: true
+  - type: input
+    id: file-size
+    attributes:
+      label: File size / type
+      placeholder: 2.4 GB folder, 120 photos
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection path
+      options:
+        - Direct (shown in the header)
+        - Relayed via TURN
+        - Never connected
+        - Not sure
+  - type: input
+    id: browsers
+    attributes:
+      label: Browsers and OS
+      placeholder: Chrome 160 / macOS 15 and Safari / iOS 19
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors
+      description: Open DevTools → Console and paste anything red.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I tried with a small file
+        - label: I tried both devices on the same Wi-Fi
+        - label: I checked the signaling /health endpoint

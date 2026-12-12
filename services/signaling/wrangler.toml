@@ -1,0 +1,30 @@
+name = "airdelivery-signaling"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Uncomment after the zone is on Cloudflare:
+# routes = [
+#   { pattern = "signal.airdelivery.site", custom_domain = true }
+# ]
+
+# One Durable Object per drop code. WebSockets use the hibernation API, so
+# idle rooms cost no duration and survive as long as clients stay connected.
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomDO"]
+
+[vars]
+ALLOWED_ORIGINS = "http://localhost:3000,https://airdelivery.site,https://www.airdelivery.site"
+
+# Secrets (wrangler secret put ...):
+#   TURN_KEY_ID
+#   TURN_API_TOKEN
+# Or a static coturn / Open Relay fallback:
+#   TURN_URL=turn:turn.example.com:3478?transport=udp
+#   TURN_USERNAME=...
+#   TURN_CREDENTIAL=...

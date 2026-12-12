@@ -1,0 +1,60 @@
+{
+  "lang": "en-IN",
+  "name": "AirDelivery",
+  "short_name": "AirDelivery",
+  "description": "Send files and folders directly between browsers with WebRTC. No uploads, no accounts, no artificial size limits.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#f97316",
+  "icons": [
+    {
+      "src": "/icons/192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Start Sending",
+      "short_name": "Send",
+      "description": "Begin a new file transfer via Air Delivery",
+      "url": "/?action=start",
+      "icons": [
+        {
+          "src": "/icons/192.png",
+          "type": "image/png",
+          "sizes": "192x192",
+          "purpose": "any maskable"
+        }
+      ]
+    },
+    {
+      "name": "FAQ",
+      "short_name": "FAQ",
+      "description": "View Frequently Asked Questions and guide to how p2p file sharing works about Air Delivery",
+      "url": "/guide/p2p-file-sharing",
+      "icons": [
+        {
+          "src": "/icons/192.png",
+          "type": "image/png",
+          "sizes": "192x192",
+          "purpose": "any maskable"
+        }
+      ]
+    }
+  ],
+  "categories": [
+    "utilities",
+    "productivity"
+  ]
+}

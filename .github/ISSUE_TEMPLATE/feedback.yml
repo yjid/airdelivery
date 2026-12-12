@@ -1,0 +1,41 @@
+name: Feedback
+description: Share an idea, a usability note, or a performance result
+title: '[feedback]: '
+labels: ['feedback']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve AirDelivery. For bugs, use the bug report template.
+        For security issues, use a private advisory.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of feedback?
+      options:
+        - Usability / design
+        - Performance result
+        - Browser compatibility
+        - Documentation
+        - Feature idea
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Your feedback
+      description: What worked, what did not, and what would make it better?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment (optional)
+      placeholder: Chrome 160 / macOS 15, same Wi-Fi, 2.4 GB folder
+  - type: textarea
+    id: measurement
+    attributes:
+      label: Measurement (optional)
+      description: If this is a performance result, include file size, time, browser and network.
+      placeholder: 40 MB in 4.7 s, direct connection, Chrome 160, localhost

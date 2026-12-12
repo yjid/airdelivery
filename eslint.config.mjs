@@ -7,11 +7,19 @@ export default ts.config(
   ...ts.configs.recommended,
   prettier,
   {
-    ignores: ['**/dist/**', '**/node_modules/**', '**/.next/**', '**/out/**'],
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      '**/.next/**',
+      '**/out/**',
+      '**/public/*.js',
+      '**/.wrangler/**',
+    ],
   },
   {
     rules: {
       'no-console': 'off',
+      'no-control-regex': 'off',
       '@typescript-eslint/no-unused-vars': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/ban-ts-comment': 'off',

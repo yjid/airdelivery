@@ -5,3 +5,8 @@ out/
 build/
 package-lock.json
 bun.lockb
+.wrangler/
+test-results/
+playwright-report/
+next-env.d.ts
+bun.lock
