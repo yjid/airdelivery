@@ -185,8 +185,8 @@ export default function LobbyView({
         }`}
       >
         <span aria-hidden="true" className="dropzone-beam" />
-        <h1 className="dropzone-title text-3xl font-semibold leading-tight tracking-tight text-zinc-950 min-[380px]:text-4xl sm:text-5xl dark:text-white">
-          <span className="dropzone-title-text">{dragging ? 'Drop it' : 'Drop files here'}</span>
+        <h1 className="text-3xl font-semibold leading-tight tracking-tight text-zinc-950 min-[380px]:text-4xl sm:text-5xl dark:text-white">
+          {dragging ? 'Drop it' : 'Drop files here'}
         </h1>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-zinc-600 sm:mt-3 sm:text-base dark:text-zinc-300">
           Send anything, straight from your browser to theirs. Encrypted, no uploads, no size
