@@ -383,33 +383,72 @@ html:not(.dark):not(.light) body {
 
 .dropzone-title {
   color: currentColor;
+}
+
+.dropzone-title-text {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  padding-bottom: 0.1em;
   background-image: linear-gradient(
-    100deg,
+    110deg,
     currentColor 0%,
-    currentColor 42%,
-    color-mix(in srgb, currentColor 82%, var(--cobalt)) 50%,
-    currentColor 58%,
+    currentColor 20%,
+    var(--cobalt) 38%,
+    #4fb8ff 50%,
+    var(--cobalt) 62%,
+    currentColor 80%,
     currentColor 100%
   );
-  background-size: 220% 100%;
-  background-position: 100% 0;
+  background-size: 280% 100%;
+  background-position: 0 50%;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: dropzone-title-shimmer 8s ease-in-out infinite;
+  animation: dropzone-title-aurora 5s ease-in-out infinite alternate;
+}
+
+.dropzone-title-text::after {
+  position: absolute;
+  right: 7%;
+  bottom: 0;
+  left: 7%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--cobalt) 22%,
+    #4fb8ff 50%,
+    var(--cobalt) 78%,
+    transparent
+  );
+  box-shadow: 0 0 12px color-mix(in srgb, var(--cobalt) 55%, transparent);
+  content: '';
+  opacity: 0.55;
+  transform: scaleX(0.18);
+  transform-origin: center;
+  animation: dropzone-title-line 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
 
 .dropzone-shell.is-dragging .dropzone-title {
   filter: drop-shadow(0 0 0.3em color-mix(in srgb, var(--cobalt) 48%, transparent));
 }
 
-@keyframes dropzone-title-shimmer {
-  0%,
-  100% {
-    background-position: 100% 0;
+.dropzone-shell.is-dragging .dropzone-title-text::after {
+  animation-duration: 1.2s;
+  opacity: 1;
+}
+
+@keyframes dropzone-title-aurora {
+  to {
+    background-position: 100% 50%;
   }
-  45%,
-  65% {
-    background-position: 0 0;
+}
+
+@keyframes dropzone-title-line {
+  to {
+    opacity: 1;
+    transform: scaleX(1);
   }
 }
 
@@ -426,15 +465,22 @@ html:not(.dark):not(.light) body {
 
   .dropzone-shell,
   .dropzone-beam,
-  .dropzone-title {
+  .dropzone-title-text,
+  .dropzone-title-text::after {
     animation: none;
     transition: none;
   }
 
-  .dropzone-title {
+  .dropzone-title-text {
     background-image: none;
     color: currentColor;
     -webkit-text-fill-color: currentColor;
+  }
+
+  .dropzone-title-text::after {
+    box-shadow: none;
+    opacity: 0.75;
+    transform: none;
   }
 
   .dropzone-shell.is-dragging .dropzone-title {

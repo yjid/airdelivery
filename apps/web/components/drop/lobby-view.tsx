@@ -70,8 +70,8 @@ export default function LobbyView({
     fromCode: string;
   }) => void;
 }) {
-  const hasCode = Boolean(code);
   const [mounted, setMounted] = useState(false);
+  const hasCode = mounted && Boolean(code);
 
   useEffect(() => setMounted(true), []);
 
@@ -186,7 +186,7 @@ export default function LobbyView({
       >
         <span aria-hidden="true" className="dropzone-beam" />
         <h1 className="dropzone-title text-3xl font-semibold leading-tight tracking-tight text-zinc-950 min-[380px]:text-4xl sm:text-5xl dark:text-white">
-          {dragging ? 'Drop it' : 'Drop files here'}
+          <span className="dropzone-title-text">{dragging ? 'Drop it' : 'Drop files here'}</span>
         </h1>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-zinc-600 sm:mt-3 sm:text-base dark:text-zinc-300">
           Send anything, straight from your browser to theirs. Encrypted, no uploads, no size
@@ -265,7 +265,7 @@ export default function LobbyView({
         <button
           type="button"
           onClick={onCopyCode}
-          disabled={!hasCode}
+          disabled={mounted ? !hasCode : undefined}
           data-testid="drop-code"
           title={hasCode ? 'Copy code' : undefined}
           className="group inline-flex min-h-10 items-center gap-1.5 rounded px-1 font-mono text-sm tracking-[0.14em] text-zinc-800 transition hover:text-cobalt disabled:opacity-40 dark:text-zinc-100 dark:hover:text-cobalt"
@@ -276,13 +276,21 @@ export default function LobbyView({
         <span aria-hidden className="text-zinc-300 dark:text-zinc-600">
           ·
         </span>
-        <QuietButton onClick={onQR} disabled={!hasCode} icon={<QrCode className="h-4 w-4" />}>
+        <QuietButton
+          onClick={onQR}
+          disabled={mounted ? !hasCode : undefined}
+          icon={<QrCode className="h-4 w-4" />}
+        >
           QR code
         </QuietButton>
         <span aria-hidden className="text-zinc-300 dark:text-zinc-600">
           ·
         </span>
-        <QuietButton onClick={onShare} disabled={!hasCode} icon={<Share2 className="h-4 w-4" />}>
+        <QuietButton
+          onClick={onShare}
+          disabled={mounted ? !hasCode : undefined}
+          icon={<Share2 className="h-4 w-4" />}
+        >
           Share
         </QuietButton>
       </div>
