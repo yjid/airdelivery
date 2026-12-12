@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, TriangleAlert } from 'lucide-react';
 import type { CandidateSummary, ConnectionInfo } from '@/lib/peer';
 import type { LocalNetworkPermission } from '@/hooks/useLocalNetworkPermission';
 
@@ -14,6 +14,30 @@ function formatCandidates(summary: CandidateSummary | undefined): string {
   return parts.length > 0 ? parts.join(' · ') : `${summary.total} gathered`;
 }
 
+type RelayIssue = 'blocked-udp' | 'unreachable-host' | 'nat-failed';
+
+/** Why a relay was needed, based on which candidates the browser gathered. */
+function relayIssue(connection: ConnectionInfo): RelayIssue | null {
+  if (connection.path !== 'relay') return null;
+
+  const anyHost =
+    (connection.localCandidates?.host ?? 0) + (connection.remoteCandidates?.host ?? 0) > 0;
+  const anySrflx =
+    (connection.localCandidates?.srflx ?? 0) + (connection.remoteCandidates?.srflx ?? 0) > 0;
+
+  if (!anyHost && !anySrflx) return 'blocked-udp';
+  if (anyHost) return 'unreachable-host';
+  return 'nat-failed';
+}
+
+const relayIssueMessages: Record<RelayIssue, string> = {
+  'blocked-udp':
+    'No local or STUN candidates were usable. This network is blocking UDP/direct traffic, so the relay is the only working path.',
+  'unreachable-host':
+    'Local addresses were found but could not be reached. mDNS/multicast is often blocked by guest networks, client isolation or VLANs.',
+  'nat-failed': 'Direct NAT traversal failed on this network, so traffic is being relayed.',
+};
+
 /**
  * Explains which path the browser actually chose and why. Kept in a
  * disclosure so it never competes with the transfer UI.
@@ -26,18 +50,34 @@ export function ConnectionDetails({
   permission: LocalNetworkPermission;
 }) {
   const relayed = connection.path === 'relay';
-  const localHost = connection.localCandidates?.host ?? 0;
-  const localSrflx = connection.localCandidates?.srflx ?? 0;
-  const anyHost = localHost + (connection.remoteCandidates?.host ?? 0) > 0;
-  const anySrflx = localSrflx + (connection.remoteCandidates?.srflx ?? 0) > 0;
+  const issue = relayIssue(connection);
+  // A host candidate that never connected is usually a fixable local-network
+  // block, so flag it next to the disclosure instead of hiding it inside.
+  const showRelayAlert = issue === 'unreachable-host';
 
   return (
     <details className="group relative shrink-0 text-xs">
       <summary
-        aria-label="Connection details"
+        aria-label={
+          showRelayAlert
+            ? 'Connection details — local addresses unreachable, relay in use'
+            : 'Connection details'
+        }
         className="flex cursor-pointer list-none items-center gap-1 rounded-full px-2 py-1 font-medium text-zinc-600 transition hover:bg-black/[0.05] hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
       >
         <span>Nerd?</span>
+        {showRelayAlert && (
+          <span
+            title="Local addresses were found but could not be reached — using the relay. Open for details."
+            className="inline-flex"
+          >
+            <TriangleAlert
+              aria-hidden
+              data-testid="relay-warning"
+              className="h-3.5 w-3.5 text-amber-500"
+            />
+          </span>
+        )}
         <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" />
       </summary>
 
@@ -62,14 +102,9 @@ export function ConnectionDetails({
           <dd>{connection.turnEnabled ? 'enabled after direct timeout' : 'not needed'}</dd>
         </dl>
 
-        {relayed && (
+        {relayed && issue && (
           <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 leading-relaxed text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-            {!anyHost && !anySrflx
-              ? 'No local or STUN candidates were usable. This network is blocking UDP/direct traffic, so the relay is the only working path.'
-              : anyHost
-                ? 'Local addresses were found but could not be reached. mDNS/multicast is often blocked by guest networks, client isolation or VLANs.'
-                : 'Direct NAT traversal failed on this network, so traffic is being relayed.'}{' '}
-            The relay is slower than a direct link.
+            {relayIssueMessages[issue]} The relay is slower than a direct link.
           </p>
         )}
 

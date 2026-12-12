@@ -108,6 +108,10 @@ export default function TransferView({
   const [activeDirection, setActiveDirection] = useState<'send' | 'receive'>(() =>
     queue.length > 0 ? 'send' : 'receive',
   );
+  const previousCounts = useRef({
+    send: queue.length,
+    receive: recvQueue.length,
+  });
 
   useEffect(() => {
     if (!receiveSettingsOpen) return;
@@ -120,13 +124,22 @@ export default function TransferView({
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [receiveSettingsOpen]);
 
+  /*
+   * Follow a new transfer into the other direction only when the current tab is
+   * empty. Comparing counts (instead of just checking emptiness) keeps an
+   * explicit tab choice — like opening an empty Receiving tab while sending —
+   * from snapping back to the previous tab.
+   */
   useEffect(() => {
-    if (activeDirection === 'send' && queue.length === 0 && recvQueue.length > 0) {
+    const previous = previousCounts.current;
+    previousCounts.current = { send: queue.length, receive: recvQueue.length };
+
+    if (queue.length === 0 && recvQueue.length > previous.receive) {
       setActiveDirection('receive');
-    } else if (activeDirection === 'receive' && recvQueue.length === 0 && queue.length > 0) {
+    } else if (recvQueue.length === 0 && queue.length > previous.send) {
       setActiveDirection('send');
     }
-  }, [activeDirection, queue.length, recvQueue.length]);
+  }, [queue.length, recvQueue.length]);
 
   const sendTotal = queue.reduce((sum, item) => sum + item.file.size, 0);
   const sendDone = queue.reduce((sum, item) => sum + item.file.size * (item.progress / 100), 0);
