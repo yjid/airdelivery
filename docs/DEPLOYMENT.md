@@ -56,7 +56,17 @@ curl https://airdelivery-signaling.<account>.workers.dev/turn
 
 ### Custom domain
 
-Add a route to `wrangler.toml`:
+Because `airdelivery.site` already uses Cloudflare nameservers, attaching the Worker domain is a
+one-click operation:
+
+1. Cloudflare dashboard → **Workers & Pages** → `airdelivery-signaling` → **Settings** →
+   **Domains & Routes** → **Add** → **Custom domain**.
+2. Enter `signal.airdelivery.site` and confirm.
+
+Cloudflare creates the DNS record and certificate automatically. Do **not** add a manual CNAME
+for `signal`; that would conflict with the Worker route.
+
+If you prefer config-as-code, uncomment this in `wrangler.toml` and redeploy:
 
 ```toml
 routes = [
@@ -64,7 +74,11 @@ routes = [
 ]
 ```
 
-Then `bunx wrangler deploy` again. DNS is created automatically if the zone is on Cloudflare.
+Only do that in a deployment where the zone belongs to the same Cloudflare account. Leave it
+commented in the public repo so forks can deploy with their own `*.workers.dev` URL.
+
+If the zone lives somewhere else, move its nameservers to Cloudflare first, or skip the custom
+domain and use the `*.workers.dev` URL.
 
 ### CORS
 
@@ -95,7 +109,46 @@ staging Worker.
 NEXT_PUBLIC_SIGNAL_URL=https://signal.airdelivery.site
 ```
 
+If the Worker custom domain is not attached yet, use the deployed `workers.dev` URL instead:
+
+```bash
+NEXT_PUBLIC_SIGNAL_URL=https://airdelivery-signaling.<account>.workers.dev
+```
+
+No trailing slash. Changing this variable requires a redeploy on Vercel.
+
 7. Deploy, then open two devices and run a transfer.
+
+### Domain and DNS when the zone is on Cloudflare
+
+Cloudflare Registrar means the domain already uses Cloudflare nameservers, so there is **no NS
+change**. You only add records for the Vercel frontend:
+
+1. In Vercel → project → **Settings → Domains**, add `airdelivery.site` and `www.airdelivery.site`.
+2. Vercel shows the exact records to create. They are usually:
+   - `A` · `@` → the Vercel IP shown in the dashboard (for example `76.76.21.21`)
+   - `CNAME` · `www` → `cname.vercel-dns.com`
+3. Open Cloudflare → the `airdelivery.site` zone → **DNS → Records** and add them.
+4. Set **Proxy status to DNS only** (grey cloud) for these two records. Vercel issues and renews
+   its own certificate; proxying the record through Cloudflare can break domain verification or
+   cause redirect loops. Use the values Vercel displays if they differ from the example.
+5. Keep `signal.airdelivery.site` pointed at the Worker (the custom domain created in step 1),
+   not at Vercel.
+
+Cloudflare supports CNAME flattening at the apex, so a `CNAME @ → cname.vercel-dns.com`
+record also works instead of the `A` record if Vercel offers it. Either way, DNS only.
+
+The end state:
+
+| Record                    | Points to                         | Proxy               |
+| ------------------------- | --------------------------------- | ------------------- |
+| `airdelivery.site`        | Vercel                            | DNS only            |
+| `www.airdelivery.site`    | Vercel (`cname.vercel-dns.com`)   | DNS only            |
+| `signal.airdelivery.site` | Cloudflare Worker (custom domain) | Proxied (automatic) |
+
+`ALLOWED_ORIGINS` already lists `https://airdelivery.site` and `https://www.airdelivery.site`.
+If you deploy Vercel preview URLs and want them to work, add each preview origin (or a staging
+Worker with a wildcard) — do not loosen production CORS to `*`.
 
 ### Why not run signaling on Vercel?
 
