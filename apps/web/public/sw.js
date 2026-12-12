@@ -1,6 +1,6 @@
 // AirDelivery service worker: offline shell + cache-first static assets.
 // It never caches uploads or room data; transfers stay in memory/disk only.
-const VERSION = 'airdelivery-v2';
+const VERSION = 'airdelivery-v4';
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 

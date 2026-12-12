@@ -18,11 +18,13 @@ test(`measure a ${SIZE_MB} MB browser-to-browser transfer`, async ({ browser }) 
       mimeType: 'application/octet-stream',
       buffer: Buffer.alloc(SIZE, 0x5a),
     });
-  await sender.waitForURL(/\/flight\/[0-9A-Z-]+/, { timeout: 20_000 });
-  const code = sender.url().split('/').pop();
+  await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
+    timeout: 20_000,
+  });
+  const code = (await sender.getByTestId('drop-code').textContent())?.trim();
 
   const start = Date.now();
-  await receiver.goto(`/flight/${code}`);
+  await receiver.goto(`/?code=${code}`);
   await expect(receiver.getByText('Checksum verified').first()).toBeVisible({ timeout: 180_000 });
   const seconds = (Date.now() - start) / 1000;
 

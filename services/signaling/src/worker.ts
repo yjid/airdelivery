@@ -2,13 +2,19 @@ import {
   ClientMessageSchema,
   CreateRoomRequestSchema,
   DisplayNameSchema,
+  FastConnectDeclineSchema,
+  FastConnectRequestSchema,
+  NearbyLeaveSchema,
+  NearbyRequestSchema,
   PROTOCOL_VERSION,
   SessionIdSchema,
   generateRoomCode,
   isValidRoomCode,
   normalizeRoomCode,
   type IceServer,
+  type NearbyPeer,
   type PeerInfo,
+  type ServerMessage,
 } from '@airdelivery/protocol';
 import { corsHeaders, json, parseOrigins, preflight, readJson } from './http';
 import {
@@ -26,7 +32,9 @@ import { getIceServers, type TurnEnv } from './turn';
 
 export interface Env extends TurnEnv {
   ROOMS: DurableObjectNamespace;
+  NEARBY: DurableObjectNamespace;
   ALLOWED_ORIGINS?: string;
+  NEARBY_SALT?: string;
 }
 
 type Attachment = { sessionId: string; name: string; connectionId: string };
@@ -37,6 +45,69 @@ type InitBody = {
   name: string;
   ttlMs: number;
 };
+
+type NearbyEntry = {
+  sessionId: string;
+  name: string;
+  code: string;
+  expiresAt: number;
+};
+
+/**
+ * A durable, short-lived presence list scoped to one network. The raw IP is
+ * never stored: the worker hashes it with an optional salt before choosing the
+ * Durable Object.
+ */
+function requestIp(request: Request): string {
+  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return request.headers.get('cf-connecting-ip') || forwarded || 'unknown';
+}
+
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+/** Best-effort per-isolate limiter. Enough to make 4-character codes impractical to guess. */
+function allowRequest(bucket: string, ip: string, limit: number, windowMs = 60_000): boolean {
+  const now = Date.now();
+  const id = `${bucket}:${ip}`;
+  const current = rateBuckets.get(id);
+
+  if (!current || current.resetAt <= now) {
+    rateBuckets.set(id, { count: 1, resetAt: now + windowMs });
+    if (rateBuckets.size > 5000) {
+      for (const [key, value] of rateBuckets) {
+        if (value.resetAt <= now) rateBuckets.delete(key);
+      }
+    }
+    return true;
+  }
+
+  if (current.count >= limit) return false;
+  current.count += 1;
+  return true;
+}
+
+async function networkKey(request: Request, env: Env): Promise<string> {
+  const ip = requestIp(request);
+  const salt = env.NEARBY_SALT || 'airdelivery-nearby';
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${ip}`));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function notifyRoom(
+  env: Env,
+  code: string,
+  toSessionId: string,
+  message: ServerMessage,
+): Promise<Response> {
+  const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
+  return stub.fetch(
+    new Request('https://room.internal/notify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ toSessionId, message }),
+    }),
+  );
+}
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -54,7 +125,151 @@ export default {
       return json({ iceServers: await getIceServers(env), ttl: 3600 }, 200, cors);
     }
 
+    if (url.pathname === '/nearby' && request.method === 'POST') {
+      try {
+        const body = NearbyRequestSchema.parse(await readJson(request));
+        const key = await networkKey(request, env);
+        const stub = env.NEARBY.get(env.NEARBY.idFromName(key));
+        const response = await stub.fetch(
+          new Request('https://nearby.internal/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          }),
+        );
+        return json(await response.json(), response.status, cors);
+      } catch (error) {
+        return json(
+          {
+            error: 'BAD_REQUEST',
+            message: error instanceof Error ? error.message : 'Invalid body',
+          },
+          400,
+          cors,
+        );
+      }
+    }
+
+    if (url.pathname === '/nearby/leave' && request.method === 'POST') {
+      try {
+        const body = NearbyLeaveSchema.parse(await readJson(request));
+        const key = await networkKey(request, env);
+        const stub = env.NEARBY.get(env.NEARBY.idFromName(key));
+        const response = await stub.fetch(
+          new Request('https://nearby.internal/leave', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          }),
+        );
+        return json(await response.json(), response.status, cors);
+      } catch (error) {
+        return json(
+          {
+            error: 'BAD_REQUEST',
+            message: error instanceof Error ? error.message : 'Invalid body',
+          },
+          400,
+          cors,
+        );
+      }
+    }
+
+    if (url.pathname === '/fast-connect/request' && request.method === 'POST') {
+      if (!allowRequest('fast-connect', requestIp(request), 30)) {
+        return json(
+          { error: 'RATE_LIMITED', message: 'Too many requests. Try again in a minute.' },
+          429,
+          cors,
+        );
+      }
+      try {
+        const body = FastConnectRequestSchema.parse(await readJson(request));
+        const toCode = normalizeRoomCode(body.toCode);
+        const fromCode = normalizeRoomCode(body.fromCode);
+        if (!isValidRoomCode(toCode) || !isValidRoomCode(fromCode)) {
+          return json({ error: 'BAD_REQUEST', message: 'Invalid drop code.' }, 400, cors);
+        }
+
+        const message: ServerMessage = {
+          t: 'fast-connect-request',
+          v: PROTOCOL_VERSION,
+          fromSessionId: body.fromSessionId,
+          fromName: body.fromName,
+          fromCode,
+        };
+        const response = await notifyRoom(env, toCode, body.toSessionId, message);
+        if (response.status === 404) {
+          return json(
+            { error: 'OFFLINE', message: 'That device is no longer available.' },
+            404,
+            cors,
+          );
+        }
+        return json(
+          await response.json().catch(() => ({ ok: response.ok })),
+          response.status,
+          cors,
+        );
+      } catch (error) {
+        return json(
+          {
+            error: 'BAD_REQUEST',
+            message: error instanceof Error ? error.message : 'Invalid body',
+          },
+          400,
+          cors,
+        );
+      }
+    }
+
+    if (url.pathname === '/fast-connect/decline' && request.method === 'POST') {
+      if (!allowRequest('fast-connect', requestIp(request), 30)) {
+        return json(
+          { error: 'RATE_LIMITED', message: 'Too many requests. Try again in a minute.' },
+          429,
+          cors,
+        );
+      }
+      try {
+        const body = FastConnectDeclineSchema.parse(await readJson(request));
+        const toCode = normalizeRoomCode(body.toCode);
+        if (!isValidRoomCode(toCode)) {
+          return json({ error: 'BAD_REQUEST', message: 'Invalid drop code.' }, 400, cors);
+        }
+
+        const message: ServerMessage = {
+          t: 'fast-connect-decline',
+          v: PROTOCOL_VERSION,
+          fromSessionId: body.fromSessionId,
+          fromName: body.fromName,
+        };
+        const response = await notifyRoom(env, toCode, body.toSessionId, message);
+        return json(
+          await response.json().catch(() => ({ ok: response.ok })),
+          response.status,
+          cors,
+        );
+      } catch (error) {
+        return json(
+          {
+            error: 'BAD_REQUEST',
+            message: error instanceof Error ? error.message : 'Invalid body',
+          },
+          400,
+          cors,
+        );
+      }
+    }
+
     if (url.pathname === '/rooms' && request.method === 'POST') {
+      if (!allowRequest('create', requestIp(request), 60)) {
+        return json(
+          { error: 'RATE_LIMITED', message: 'Too many drops. Try again in a minute.' },
+          429,
+          cors,
+        );
+      }
       try {
         const body = CreateRoomRequestSchema.parse(await readJson(request));
 
@@ -100,6 +315,14 @@ export default {
     }
 
     if (url.pathname === '/ws') {
+      if (!allowRequest('join', requestIp(request), 60)) {
+        return json(
+          { error: 'RATE_LIMITED', message: 'Too many attempts. Try again in a minute.' },
+          429,
+          cors,
+        );
+      }
+
       const code = normalizeRoomCode(url.searchParams.get('code') ?? '');
       if (!isValidRoomCode(code)) {
         return json({ error: 'BAD_REQUEST', message: 'Invalid drop code.' }, 400, cors);
@@ -162,6 +385,21 @@ export class RoomDO implements DurableObject {
       this.loaded = true;
       await this.save();
       return json({ ok: true, expiresAt: this.room.expiresAt }, 201);
+    }
+
+    if (url.pathname === '/notify' && request.method === 'POST') {
+      const body = (await request.json()) as { toSessionId?: string; message?: unknown };
+      if (!body.toSessionId || !body.message) {
+        return json({ error: 'BAD_REQUEST' }, 400);
+      }
+      const socket = this.findSocket(body.toSessionId);
+      if (!socket) return json({ error: 'OFFLINE' }, 404);
+      try {
+        socket.send(JSON.stringify(body.message));
+      } catch {
+        return json({ error: 'OFFLINE' }, 410);
+      }
+      return json({ ok: true });
     }
 
     if (url.pathname === '/ws') {
@@ -411,6 +649,81 @@ export class RoomDO implements DurableObject {
       } catch {
         // Socket is closing; close handler cleans up.
       }
+    }
+  }
+}
+
+export class NearbyDO implements DurableObject {
+  private entries = new Map<string, NearbyEntry>();
+  private loaded = false;
+
+  constructor(private ctx: DurableObjectState) {}
+
+  private async load(): Promise<void> {
+    if (this.loaded) return;
+    const stored = await this.ctx.storage.get<Record<string, NearbyEntry>>('entries');
+    if (stored) {
+      for (const [sessionId, entry] of Object.entries(stored)) {
+        this.entries.set(sessionId, entry);
+      }
+    }
+    this.loaded = true;
+  }
+
+  private async save(): Promise<void> {
+    await this.ctx.storage.put('entries', Object.fromEntries(this.entries));
+  }
+
+  private prune(now = Date.now()): void {
+    for (const [sessionId, entry] of this.entries) {
+      if (entry.expiresAt <= now) this.entries.delete(sessionId);
+    }
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    await this.load();
+    const url = new URL(request.url);
+
+    if (url.pathname === '/register' && request.method === 'POST') {
+      const body = NearbyRequestSchema.parse(await request.json());
+      const code = normalizeRoomCode(body.code);
+      if (!isValidRoomCode(code)) return json({ error: 'BAD_CODE' }, 400);
+
+      this.prune();
+      this.entries.set(body.sessionId, {
+        sessionId: body.sessionId,
+        name: body.name,
+        code,
+        expiresAt: Date.now() + 45_000,
+      });
+      await this.save();
+      await this.ctx.storage.setAlarm(Date.now() + 45_000);
+
+      const peers: NearbyPeer[] = [...this.entries.values()]
+        .filter((entry) => entry.sessionId !== body.sessionId)
+        .map(({ sessionId, name, code }) => ({ sessionId, name, code }));
+      return json({ peers });
+    }
+
+    if (url.pathname === '/leave' && request.method === 'POST') {
+      const body = NearbyLeaveSchema.parse(await request.json());
+      const existing = this.entries.get(body.sessionId);
+      if (existing && (!body.code || normalizeRoomCode(body.code) === existing.code)) {
+        this.entries.delete(body.sessionId);
+        await this.save();
+      }
+      return json({ ok: true });
+    }
+
+    return json({ error: 'NOT_FOUND' }, 404);
+  }
+
+  async alarm(): Promise<void> {
+    await this.load();
+    this.prune();
+    await this.save();
+    if (this.entries.size > 0) {
+      await this.ctx.storage.setAlarm(Date.now() + 15_000);
     }
   }
 }

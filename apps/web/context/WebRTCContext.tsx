@@ -29,6 +29,7 @@ type WebRTCActions = {
   handleFileSelect: ReturnType<typeof useFileTransfer>['handleFileSelect'];
   cancelTransfer: ReturnType<typeof useFileTransfer>['cancelTransfer'];
   cancelReceive: ReturnType<typeof useFileTransfer>['cancelReceive'];
+  removeTransfer: ReturnType<typeof useFileTransfer>['removeTransfer'];
   pauseTransfer: ReturnType<typeof useFileTransfer>['pauseTransfer'];
   resumeTransfer: ReturnType<typeof useFileTransfer>['resumeTransfer'];
   downloadFile: ReturnType<typeof useFileTransfer>['downloadFile'];
@@ -55,6 +56,7 @@ export function WebRTCProvider({ children }: { children: ReactNode }) {
       handleFileSelect: fileTrans.handleFileSelect,
       cancelTransfer: fileTrans.cancelTransfer,
       cancelReceive: fileTrans.cancelReceive,
+      removeTransfer: fileTrans.removeTransfer,
       pauseTransfer: fileTrans.pauseTransfer,
       resumeTransfer: fileTrans.resumeTransfer,
       downloadFile: fileTrans.downloadFile,
@@ -70,6 +72,7 @@ export function WebRTCProvider({ children }: { children: ReactNode }) {
       fileTrans.handleFileSelect,
       fileTrans.cancelTransfer,
       fileTrans.cancelReceive,
+      fileTrans.removeTransfer,
       fileTrans.pauseTransfer,
       fileTrans.resumeTransfer,
       fileTrans.downloadFile,

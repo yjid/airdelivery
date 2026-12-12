@@ -27,4 +27,8 @@ bun dev
 | `hooks/useFileTransfer.ts` | framing, backpressure, hashing, receive targets |
 | `lib/receiveTarget.ts` | FSA / OPFS / memory sinks |
 | `lib/hash.ts` + `workers/hash.worker.ts` | worker-side SHA-256 |
-| `app/flight/[code]` | room UI |
+| `lib/nearby.ts` | same-network Fast connect presence |
+| `components/workspace.tsx` | state machine and shared drop handlers |
+| `components/drop/*` | drop lobby, connected and transfer views |
+| `components/drop/dither-background.tsx` | Paper Shaders animated dither canvas |
+| `lib/faq.ts` | header dropdown content and JSON-LD source |

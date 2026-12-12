@@ -17,6 +17,19 @@ const HIGH_WATER = 4 * 1024 * 1024;
 const LOW_WATER = 1 * 1024 * 1024;
 const PROGRESS_MS = 150;
 const MAX_ORPHAN_FRAMES = 64;
+const MAX_THUMBNAIL_LENGTH = 32 * 1024;
+
+function safeThumbnail(value: unknown): string | undefined {
+  if (
+    typeof value !== 'string' ||
+    value.length > MAX_THUMBNAIL_LENGTH ||
+    !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)
+  ) {
+    return undefined;
+  }
+
+  return value;
+}
 
 export type TransferStatus =
   | 'queued'
@@ -523,7 +536,7 @@ export function useFileTransfer(
           return;
         }
 
-        const thumbnail = typeof message.thumbnail === 'string' ? message.thumbnail : undefined;
+        const thumbnail = safeThumbnail(message.thumbnail);
         const record: Incoming = {
           transferId,
           streamId,
@@ -773,7 +786,7 @@ export function useFileTransfer(
       for (;;) {
         const item = thumbnailQueue[thumbnailIndex++];
         if (!item) return;
-        const thumbnail = await generateThumbnail(item.file).catch(() => '');
+        const thumbnail = safeThumbnail(await generateThumbnail(item.file).catch(() => ''));
         if (thumbnail) updateSend(item.transferId, { thumbnail });
       }
     };
@@ -841,6 +854,21 @@ export function useFileTransfer(
     [sendControl, updateRecv],
   );
 
+  const removeTransfer = useCallback(
+    (item: SendTransfer | RecvTransfer) => {
+      const active = !['done', 'error', 'canceled'].includes(item.status);
+      if (active) {
+        if (item.type === 'send') cancelTransfer(item.transferId);
+        else cancelReceive(item.transferId);
+      }
+
+      setQueue((items) => items.filter((queued) => queued.transferId !== item.transferId));
+      setRecvQueue((items) => items.filter((queued) => queued.transferId !== item.transferId));
+      if (item.type === 'receive' && item.blobUrl) URL.revokeObjectURL(item.blobUrl);
+    },
+    [cancelReceive, cancelTransfer],
+  );
+
   const downloadFile = useCallback(
     (file: { transferId: string; blobUrl: string; directoryPath?: string }) => {
       clickDownload(file.blobUrl, file.directoryPath || 'file');
@@ -891,6 +919,7 @@ export function useFileTransfer(
     resumeTransfer,
     cancelTransfer,
     cancelReceive,
+    removeTransfer,
     downloadFile,
     downloadAll,
     resetTransfer,

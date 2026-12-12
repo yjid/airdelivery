@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, Wifi, WifiOff } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type { CandidateSummary, ConnectionInfo } from '@/lib/peer';
 import type { LocalNetworkPermission } from '@/hooks/useLocalNetworkPermission';
 
@@ -32,66 +32,66 @@ export function ConnectionDetails({
   const anySrflx = localSrflx + (connection.remoteCandidates?.srflx ?? 0) > 0;
 
   return (
-    <details className="group mt-4 rounded-2xl border border-zinc-200 bg-white/60 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900/40">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-medium text-zinc-700 dark:text-zinc-300">
-        <span>Connection details</span>
-        <span className="inline-flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
-          {relayed ? <WifiOff className="h-3.5 w-3.5" /> : <Wifi className="h-3.5 w-3.5" />}
-          {relayed ? 'Relay' : 'Direct'}
-          {connection.protocol ? ` · ${connection.protocol}` : ''}
-          <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" />
-        </span>
+    <details className="group relative shrink-0 text-xs">
+      <summary
+        aria-label="Connection details"
+        className="flex cursor-pointer list-none items-center gap-1 rounded-full px-2 py-1 font-medium text-zinc-600 transition hover:bg-black/[0.05] hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
+      >
+        <span>Nerd?</span>
+        <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" />
       </summary>
 
-      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-zinc-500 dark:text-zinc-400">
-        <dt className="font-medium text-zinc-600 dark:text-zinc-300">Path</dt>
-        <dd>
-          {relayed ? 'TURN relay' : connection.path === 'direct' ? 'Peer-to-peer' : 'Unknown'}
-        </dd>
-        <dt className="font-medium text-zinc-600 dark:text-zinc-300">Round trip</dt>
-        <dd>{connection.rttMs != null ? `${connection.rttMs} ms` : '—'}</dd>
-        <dt className="font-medium text-zinc-600 dark:text-zinc-300">Selected pair</dt>
-        <dd>
-          {connection.localCandidate ?? '—'} → {connection.remoteCandidate ?? '—'}
-          {connection.pairState ? ` (${connection.pairState})` : ''}
-        </dd>
-        <dt className="font-medium text-zinc-600 dark:text-zinc-300">Local candidates</dt>
-        <dd>{formatCandidates(connection.localCandidates)}</dd>
-        <dt className="font-medium text-zinc-600 dark:text-zinc-300">Remote candidates</dt>
-        <dd>{formatCandidates(connection.remoteCandidates)}</dd>
-        <dt className="font-medium text-zinc-600 dark:text-zinc-300">TURN fallback</dt>
-        <dd>{connection.turnEnabled ? 'enabled after direct timeout' : 'not needed'}</dd>
-      </dl>
+      <div className="absolute right-0 top-full z-40 mt-2 w-[min(88vw,24rem)] rounded-2xl border border-black/10 bg-[var(--paper)] p-4 text-sm shadow-[0_18px_48px_-20px_rgba(0,0,0,0.35)] dark:border-white/10 dark:bg-zinc-900">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-zinc-500 dark:text-zinc-400">
+          <dt className="font-medium text-zinc-600 dark:text-zinc-300">Path</dt>
+          <dd>
+            {relayed ? 'TURN relay' : connection.path === 'direct' ? 'Peer-to-peer' : 'Unknown'}
+          </dd>
+          <dt className="font-medium text-zinc-600 dark:text-zinc-300">Round trip</dt>
+          <dd>{connection.rttMs != null ? `${connection.rttMs} ms` : '—'}</dd>
+          <dt className="font-medium text-zinc-600 dark:text-zinc-300">Selected pair</dt>
+          <dd>
+            {connection.localCandidate ?? '—'} → {connection.remoteCandidate ?? '—'}
+            {connection.pairState ? ` (${connection.pairState})` : ''}
+          </dd>
+          <dt className="font-medium text-zinc-600 dark:text-zinc-300">Local candidates</dt>
+          <dd>{formatCandidates(connection.localCandidates)}</dd>
+          <dt className="font-medium text-zinc-600 dark:text-zinc-300">Remote candidates</dt>
+          <dd>{formatCandidates(connection.remoteCandidates)}</dd>
+          <dt className="font-medium text-zinc-600 dark:text-zinc-300">TURN fallback</dt>
+          <dd>{connection.turnEnabled ? 'enabled after direct timeout' : 'not needed'}</dd>
+        </dl>
 
-      {relayed && (
-        <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 leading-relaxed text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-          {!anyHost && !anySrflx
-            ? 'No local or STUN candidates were usable. This network is blocking UDP/direct traffic, so the relay is the only working path.'
-            : anyHost
-              ? 'Local addresses were found but could not be reached. mDNS/multicast is often blocked by guest networks, client isolation or VLANs.'
-              : 'Direct NAT traversal failed on this network, so traffic is being relayed.'}{' '}
-          The relay is slower than a direct link.
-        </p>
-      )}
+        {relayed && (
+          <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 leading-relaxed text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+            {!anyHost && !anySrflx
+              ? 'No local or STUN candidates were usable. This network is blocking UDP/direct traffic, so the relay is the only working path.'
+              : anyHost
+                ? 'Local addresses were found but could not be reached. mDNS/multicast is often blocked by guest networks, client isolation or VLANs.'
+                : 'Direct NAT traversal failed on this network, so traffic is being relayed.'}{' '}
+            The relay is slower than a direct link.
+          </p>
+        )}
 
-      {permission === 'denied' && (
-        <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 leading-relaxed text-red-700 dark:bg-red-950/30 dark:text-red-200">
-          Local network access is blocked for this site. Open the lock icon → Site settings → Local
-          network → Allow, then reconnect. Without it the browser hides your LAN addresses and falls
-          back to TURN.
-        </p>
-      )}
-      {permission === 'prompt' && (
-        <p className="mt-3 rounded-xl bg-zinc-100 px-3 py-2 leading-relaxed text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-300">
-          If your browser asks for Local network access, choose Allow. That lets the two devices
-          find each other directly on the same Wi-Fi instead of using the relay.
-        </p>
-      )}
+        {permission === 'denied' && (
+          <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 leading-relaxed text-red-700 dark:bg-red-950/30 dark:text-red-200">
+            Local network access is blocked for this site. Open the lock icon → Site settings →
+            Local network → Allow, then reconnect. Without it the browser hides your LAN addresses
+            and falls back to TURN.
+          </p>
+        )}
+        {permission === 'prompt' && (
+          <p className="mt-3 rounded-xl bg-zinc-100 px-3 py-2 leading-relaxed text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-300">
+            If your browser asks for Local network access, choose Allow. That lets the two devices
+            find each other directly on the same Wi-Fi instead of using the relay.
+          </p>
+        )}
 
-      <p className="mt-3 leading-relaxed text-zinc-500 dark:text-zinc-400">
-        Guest, college and hotspot networks often isolate clients from each other. On those networks
-        a TURN relay is expected — no browser can bypass it.
-      </p>
+        <p className="mt-3 leading-relaxed text-zinc-500 dark:text-zinc-400">
+          Guest, college and hotspot networks often isolate clients from each other. On those
+          networks a TURN relay is expected — no browser can bypass it.
+        </p>
+      </div>
     </details>
   );
 }

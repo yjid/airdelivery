@@ -31,6 +31,8 @@ type Events = {
   'peer-join': PeerInfo;
   'peer-leave': string;
   signal: { from: string; data: SignalData };
+  'fast-connect-request': { fromSessionId: string; fromName: string; fromCode: string };
+  'fast-connect-decline': { fromSessionId?: string; fromName: string };
   'room-closed': string;
   error: { code: string; message: string };
 };
@@ -40,25 +42,201 @@ type Listener<K extends keyof Events> = (payload: Events[K]) => void;
 const SESSION_KEY = 'airdelivery.session';
 const NAME_KEY = 'airdelivery.name';
 
-const ADJECTIVES = [
-  'Swift',
-  'Quiet',
-  'Solar',
-  'Lunar',
-  'Amber',
-  'Cobalt',
-  'Jade',
-  'Nova',
-  'Pixel',
-  'Echo',
+const CHARACTER_NAMES = [
+  // Anime
+  'Naruto Uzumaki',
+  'Sasuke Uchiha',
+  'Sakura Haruno',
+  'Kakashi Hatake',
+  'Itachi Uchiha',
+  'Goku',
+  'Vegeta',
+  'Gohan',
+  'Piccolo',
+  'Bulma',
+  'Monkey D. Luffy',
+  'Roronoa Zoro',
+  'Nami',
+  'Sanji',
+  'Tony Tony Chopper',
+  'Nico Robin',
+  'Ichigo Kurosaki',
+  'Rukia Kuchiki',
+  'Light Yagami',
+  'L',
+  'Ryuk',
+  'Edward Elric',
+  'Alphonse Elric',
+  'Levi Ackerman',
+  'Eren Yeager',
+  'Mikasa Ackerman',
+  'Tanjiro Kamado',
+  'Nezuko Kamado',
+  'Zenitsu Agatsuma',
+  'Inosuke Hashibira',
+  'Satoru Gojo',
+  'Yuji Itadori',
+  'Megumi Fushiguro',
+  'Nobara Kugisaki',
+  'Izuku Midoriya',
+  'Katsuki Bakugo',
+  'Shoto Todoroki',
+  'All Might',
+  'Saitama',
+  'Genos',
+  'Spike Spiegel',
+  'Gintoki Sakata',
+  'Kagura',
+  'Kirito',
+  'Asuna Yuuki',
+  'Rem',
+  'Ram',
+  'Subaru Natsuki',
+  'Emilia',
+  'Usagi Tsukino',
+  'Ash Ketchum',
+  'Pikachu',
+  'Yugi Muto',
+  'Seto Kaiba',
+  'Kenshin Himura',
+  'Vash the Stampede',
+  'Alucard',
+  'Guts',
+  'Lelouch Lamperouge',
+  'C.C.',
+  'Amuro Ray',
+  'Char Aznable',
+  'Shinji Ikari',
+  'Rei Ayanami',
+  'Asuka Langley',
+  // Marvel
+  'Iron Man',
+  'Captain America',
+  'Thor',
+  'Hulk',
+  'Black Widow',
+  'Hawkeye',
+  'Spider-Man',
+  'Miles Morales',
+  'Black Panther',
+  'Doctor Strange',
+  'Scarlet Witch',
+  'Vision',
+  'Ant-Man',
+  'Wasp',
+  'Captain Marvel',
+  'Star-Lord',
+  'Gamora',
+  'Drax',
+  'Rocket Raccoon',
+  'Groot',
+  'Mantis',
+  'Nebula',
+  'Loki',
+  'Falcon',
+  'Winter Soldier',
+  'War Machine',
+  'Daredevil',
+  'Jessica Jones',
+  'Luke Cage',
+  'Iron Fist',
+  'Wolverine',
+  'Professor X',
+  'Magneto',
+  'Jean Grey',
+  'Cyclops',
+  'Storm',
+  'Beast',
+  'Rogue',
+  'Gambit',
+  'Deadpool',
+  'Cable',
+  'Thanos',
+  'Ultron',
+  'Venom',
+  'Green Goblin',
+  'Doctor Octopus',
+  'Mystique',
+  'Sabretooth',
+  'Silver Surfer',
+  'Blade',
+  'Ghost Rider',
+  'Punisher',
+  'Moon Knight',
+  'She-Hulk',
+  'Ms. Marvel',
+  'Kate Bishop',
+  'Shang-Chi',
+  // DC
+  'Batman',
+  'Superman',
+  'Wonder Woman',
+  'The Flash',
+  'Green Lantern',
+  'Aquaman',
+  'Cyborg',
+  'Martian Manhunter',
+  'Green Arrow',
+  'Black Canary',
+  'Hawkgirl',
+  'Hawkman',
+  'The Atom',
+  'Zatanna',
+  'John Constantine',
+  'Shazam',
+  'Nightwing',
+  'Robin',
+  'Batgirl',
+  'Oracle',
+  'Red Hood',
+  'Supergirl',
+  'Superboy',
+  'Power Girl',
+  'Static',
+  'Blue Beetle',
+  'Booster Gold',
+  'Harley Quinn',
+  'Catwoman',
+  'Poison Ivy',
+  'Joker',
+  'Lex Luthor',
+  'Darkseid',
+  'Brainiac',
+  'Doomsday',
+  'Deathstroke',
+  'Deadshot',
+  'Bane',
+  'Riddler',
+  'Penguin',
+  'Two-Face',
+  'Scarecrow',
+  "Ra's al Ghul",
+  'Talia al Ghul',
+  'Lois Lane',
+  'Jimmy Olsen',
+  'Alfred Pennyworth',
+  'Commissioner Gordon',
+  'Vixen',
+  'Black Lightning',
+  'Firestorm',
+  'Swamp Thing',
+  'Doctor Fate',
+  'Raven',
+  'Starfire',
+  'Beast Boy',
+  'Mera',
+  'Black Manta',
+  'Sinestro',
+  'Reverse-Flash',
+  'Captain Cold',
+  'Gorilla Grodd',
+  'King Shark',
+  'Peacemaker',
+  'Amanda Waller',
 ];
 
-const NOUNS = ['Falcon', 'Otter', 'Comet', 'Koala', 'Panda', 'Raven', 'Tiger', 'Whale'];
-
 function randomName(): string {
-  const adjective = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)] ?? 'Swift';
-  const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)] ?? 'Falcon';
-  return `${adjective} ${noun}`;
+  return CHARACTER_NAMES[Math.floor(Math.random() * CHARACTER_NAMES.length)] ?? 'Naruto Uzumaki';
 }
 
 export function getSessionId(): string {
@@ -81,7 +259,7 @@ export function getDisplayName(): string {
   return name;
 }
 
-function httpBase(): string {
+export function httpBase(): string {
   const raw = process.env.NEXT_PUBLIC_SIGNAL_URL || 'http://localhost:8787';
   return raw.replace(/\/$/, '').replace(/^ws/, 'http');
 }
@@ -156,7 +334,13 @@ export class SignalingClient {
 
   /** Connects to a room and resolves once the server has sent `welcome`. */
   joinRoom(code: string): Promise<Welcome> {
-    this.roomCode = normalizeRoomCode(code);
+    const next = normalizeRoomCode(code);
+    // Fast connect can switch rooms; tell the old one we left so it is not
+    // left holding an abandoned host slot for two hours.
+    if (this.roomCode && this.roomCode !== next) {
+      this.send({ t: 'leave' });
+    }
+    this.roomCode = next;
     this.intentionalClose = false;
     return this.connect();
   }
@@ -273,6 +457,23 @@ export class SignalingClient {
       return;
     }
 
+    if (message.t === 'fast-connect-request') {
+      this.emit('fast-connect-request', {
+        fromSessionId: message.fromSessionId,
+        fromName: message.fromName,
+        fromCode: message.fromCode,
+      });
+      return;
+    }
+
+    if (message.t === 'fast-connect-decline') {
+      this.emit('fast-connect-decline', {
+        fromSessionId: message.fromSessionId,
+        fromName: message.fromName,
+      });
+      return;
+    }
+
     if (message.t === 'room-closed') {
       this.intentionalClose = true;
       this.roomCode = null;
@@ -290,6 +491,41 @@ export class SignalingClient {
 
   sendSignal(to: string, data: SignalData): void {
     this.send({ t: 'signal', to, data });
+  }
+
+  async requestFastConnect(to: { code: string; sessionId: string; name: string }): Promise<void> {
+    if (!this.roomCode) throw new Error('Start a drop before connecting.');
+
+    const response = await fetch(`${httpBase()}/fast-connect/request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fromSessionId: this.sessionId,
+        fromName: this.name,
+        fromCode: this.roomCode,
+        toSessionId: to.sessionId,
+        toCode: to.code,
+      }),
+    });
+
+    if (!response.ok) {
+      const data = (await response.json().catch(() => null)) as { message?: string } | null;
+      throw new Error(data?.message || `${to.name} is not available right now.`);
+    }
+  }
+
+  async declineFastConnect(from: { code: string; sessionId: string }): Promise<void> {
+    await fetch(`${httpBase()}/fast-connect/decline`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fromSessionId: this.sessionId,
+        fromName: this.name,
+        toSessionId: from.sessionId,
+        toCode: from.code,
+      }),
+      keepalive: true,
+    }).catch(() => undefined);
   }
 
   private send(message: unknown): void {

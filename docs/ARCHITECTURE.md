@@ -24,7 +24,7 @@ flowchart LR
 
 ## Room lifecycle
 
-1. `POST /rooms` allocates an 8-character Crockford-base32 code and initializes a Durable Object.
+1. `POST /rooms` allocates a 4-character base36 code (`a-z0-9`) and initializes a Durable Object.
 2. Each peer opens `wss://…/ws?code=…&sessionId=…`; the DO joins or re-binds the session.
 3. The host creates two ordered DataChannels: `control` and `fileTransfer`.
 4. Perfect negotiation handles offers, answers, glare and ICE restarts.
@@ -32,6 +32,8 @@ flowchart LR
 6. If no direct pair connects within a few seconds, the client adds TURN with
    `setConfiguration` + an ICE restart and relays the same encrypted DTLS packets.
 7. Rooms expire after two hours; explicit host leave closes the room immediately.
+8. A short-lived `NearbyDO` presence list, keyed by a salted hash of the public IP, powers
+   Fast connect without ever storing the raw address.
 
 Sessions use a persisted client ID rather than a socket ID, so a refresh or network blip can
 rejoin the same peer slot. A replacement socket invalidates the old socket's close event.
@@ -92,7 +94,7 @@ These are protocol-level and verifiable:
 | Per-chunk pacing            | **none** (event-driven backpressure)               |
 | Main-thread hashing         | **0 bytes** (Web Worker)                           |
 | File data stored on servers | **0 bytes**                                        |
-| Room code entropy           | **40 bits** (8× Crockford base32)                  |
+| Room code entropy           | **~20.7 bits** (4× base36, rate-limited)           |
 | Concurrent peers per drop   | **2**                                              |
 | Signaling message cap       | **64 KB**                                          |
 | Free TURN allowance         | **1 TB egress/month**                              |

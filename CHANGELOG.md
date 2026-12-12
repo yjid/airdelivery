@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Added
+
+- A single-page interface: the drop, share flow, transfer queue, live stats and FAQ all live on
+  `/`. The separate room and guide routes are gone.
+- **Fast connect**: same-network presence via a salted-IP `NearbyDO`, so two devices can tap each
+  other instead of typing a code. Raw IPs are never stored.
+- Four-character `a-z0-9` drop codes, quieter sharing, toasts and inline status.
+- Full-screen, no-scroll canvas with a Paper Shaders dithered background, thin header/footer
+  rails, hover menus, and a single drop lobby with separate connected / transfer views.
+- Fast connect is now a handshake: nearby devices sit above the drop card with an
+  accept/decline prompt and requester/decliner toasts.
+
+### Removed
+
+- `/flight/[code]` and `/guide/p2p-file-sharing`; the landing page and room UI are now one surface.
+- Decorative marketing sections, card borders and the old 8-character code format.
+
 ### Changed
 
 - ICE now tries host/STUN paths first and only adds TURN after a short timeout, using

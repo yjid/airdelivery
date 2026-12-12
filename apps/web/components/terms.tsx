@@ -75,27 +75,27 @@ export default function TermsModal({ show, onClose, onAccept }: TermsModalProps)
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="bg-white text-zinc-900 max-w-2xl w-full mx-4 p-5 rounded-2xl shadow-xl relative max-h-[80vh] overflow-y-auto"
+        className="relative mx-4 max-h-[80vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-[var(--paper)] p-6 text-zinc-900 shadow-xl dark:bg-zinc-900 dark:text-zinc-100"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           onClick={onClose}
           aria-label="Close"
-          className="absolute top-3 right-3 text-zinc-500 hover:text-red-500"
+          className="absolute top-3 right-3 rounded-full p-2 text-base leading-none text-zinc-500 transition hover:bg-black/5 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-white"
         >
           ✕
         </button>
-        <h2 className="text-xl font-semibold mb-2">Terms & Privacy</h2>
+        <h2 className="mb-4 text-2xl font-semibold">Terms & Privacy</h2>
 
-        <section className="space-y-6 text-sm text-zinc-800">
+        <section className="space-y-6 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
           {termsContent.map(({ heading, items }, idx) => (
             <div key={idx}>
-              {heading && <h3 className="text-base font-medium mb-2">{heading}</h3>}
-              <ul className="list-disc list-inside space-y-1">
+              {heading && <h3 className="mb-2 text-base font-semibold">{heading}</h3>}
+              <ul className="list-disc list-inside space-y-1.5">
                 {items.map((item, i) => (
                   <li key={i}>{item}</li>
                 ))}

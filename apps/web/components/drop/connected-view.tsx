@@ -1,0 +1,50 @@
+'use client';
+
+import { FolderOpen, LogOut, Upload } from 'lucide-react';
+import type { ConnectionInfo } from '@/lib/peer';
+import type { LocalNetworkPermission } from '@/hooks/useLocalNetworkPermission';
+import RoomPanel from './room-panel';
+import { Action } from './ui';
+
+export default function ConnectedView({
+  remoteName,
+  connection,
+  permission,
+  onPickFiles,
+  onPickFolder,
+  onLeave,
+}: {
+  remoteName: string;
+  connection: ConnectionInfo;
+  permission: LocalNetworkPermission;
+  onPickFiles: () => void;
+  onPickFolder: () => void;
+  onLeave: () => void;
+}) {
+  return (
+    <div className="flex h-full w-full items-center justify-center overflow-y-auto p-4 sm:p-6">
+      <RoomPanel remoteName={remoteName} connection={connection} permission={permission}>
+        <div className="px-4 py-8 text-center sm:px-8 sm:py-10">
+          <p className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            Ready to send
+          </p>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+            Drop files anywhere or choose what to send to {remoteName}. Your files are encrypted in
+            transit.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+            <Action onClick={onPickFiles} variant="primary" icon={<Upload className="h-4 w-4" />}>
+              Send files
+            </Action>
+            <Action onClick={onPickFolder} icon={<FolderOpen className="h-4 w-4" />}>
+              Send folder
+            </Action>
+            <Action onClick={onLeave} icon={<LogOut className="h-4 w-4" />} variant="quiet">
+              Leave
+            </Action>
+          </div>
+        </div>
+      </RoomPanel>
+    </div>
+  );
+}

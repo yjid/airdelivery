@@ -128,6 +128,7 @@ export function useWebRTC() {
       roomRef.current = '';
       setMembers([]);
       setRoomCode('');
+      setHostSessionId('');
       setConnection({ path: 'unknown' });
       setStatus('closed');
       setError(reason);
@@ -180,6 +181,7 @@ export function useWebRTC() {
     setHostSessionId('');
     setConnection({ path: 'unknown' });
     setStatus('idle');
+    setError(null);
   }, [client, closePeer]);
 
   return {

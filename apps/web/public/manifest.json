@@ -7,8 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#ffffff",
-  "theme_color": "#f97316",
+  "background_color": "#f7f5ee",
+  "theme_color": "#244ccb",
   "icons": [
     {
       "src": "/icons/192.png",
@@ -27,7 +27,7 @@
     {
       "name": "Start Sending",
       "short_name": "Send",
-      "description": "Begin a new file transfer via Air Delivery",
+      "description": "Begin a new file transfer via AirDelivery",
       "url": "/?action=start",
       "icons": [
         {
@@ -39,10 +39,10 @@
       ]
     },
     {
-      "name": "FAQ",
+      "name": "Questions",
       "short_name": "FAQ",
-      "description": "View Frequently Asked Questions and guide to how p2p file sharing works about Air Delivery",
-      "url": "/guide/p2p-file-sharing",
+      "description": "How peer-to-peer file sharing works on AirDelivery",
+      "url": "/#faq",
       "icons": [
         {
           "src": "/icons/192.png",
@@ -53,8 +53,5 @@
       ]
     }
   ],
-  "categories": [
-    "utilities",
-    "productivity"
-  ]
+  "categories": ["utilities", "productivity"]
 }

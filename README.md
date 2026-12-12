@@ -23,7 +23,8 @@ The easiest way to transfer files between devices. No uploads, no accounts, no w
 ## How it works
 
 1. **Open AirDelivery** — Visit [airdelivery.site](https://airdelivery.site).
-2. **Connect your devices** — Share a short code or scan a QR code.
+2. **Connect your devices** — Share a 4-character code, a link, or scan a QR code. On the same
+   network, tap the device in Fast connect.
 3. **Send your files** — Pick files or folders and transfer directly.
 
 No installation. No registration. Just open and send.
@@ -51,7 +52,7 @@ These are protocol facts, not a universal throughput promise:
 | File data stored on a server     | **0 bytes**                           |
 | Main-thread hashing              | **0 bytes** — SHA-256 in a Web Worker |
 | In-memory receive fallback       | **256 MB**                            |
-| Room code entropy                | **40 bits**                           |
+| Room code entropy                | **~20.7 bits** (4 × base36, rate-limited) |
 | Peers per drop                   | **2**                                 |
 
 Actual speed depends on the network, browser and disk. Measure your own hardware:

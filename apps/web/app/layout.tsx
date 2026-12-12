@@ -6,6 +6,7 @@ import { Analytics } from '@vercel/analytics/next';
 import Script from 'next/script';
 import FooterStrip from '@/components/footer';
 import Providers from './providers';
+import { faqs, howToSteps } from '@/lib/faq';
 
 const inter = Inter({
   variable: '--font-sans',
@@ -137,11 +138,32 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           'Free peer-to-peer file sharing tool using secure direct browser connections. No upload, no sign-up, just send.',
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       },
+      {
+        '@type': 'FAQPage',
+        mainEntity: faqs.map((faq) => ({
+          '@type': 'Question',
+          name: faq.q,
+          acceptedAnswer: { '@type': 'Answer', text: faq.a },
+        })),
+      },
+      {
+        '@type': 'HowTo',
+        name: 'How to send files with AirDelivery',
+        description:
+          'Send files directly between two browsers over an encrypted peer-to-peer connection.',
+        totalTime: 'PT1M',
+        step: howToSteps.map((step, index) => ({
+          '@type': 'HowToStep',
+          position: index + 1,
+          name: step.name,
+          text: step.text,
+        })),
+      },
     ],
   };
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta itemProp="image" content="https://airdelivery.site/icons/512.png" />
@@ -163,23 +185,50 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
 
-      <body className={`${inter.variable} ${geistMono.variable} font-sans antialiased`}>
+      <body
+        className={`${inter.variable} ${geistMono.variable} h-[100svh] overflow-hidden font-sans antialiased`}
+      >
         <Providers>
-          <Header />
-          {children}
-          <FooterStrip />
+          <div className="page-entry flex h-[100svh] flex-col overflow-hidden">
+            <Header />
+            {children}
+            <FooterStrip />
+          </div>
         </Providers>
 
         {process.env.VERCEL ? <Analytics /> : null}
-        <Script id="register-sw" strategy="afterInteractive">
-          {`
-            if ('serviceWorker' in navigator) {
-              window.addEventListener('load', function () {
-                navigator.serviceWorker.register('/sw.js').catch(function () {});
-              });
-            }
-          `}
-        </Script>
+        {process.env.NODE_ENV === 'production' ? (
+          <Script id="register-sw" strategy="afterInteractive">
+            {`
+              if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function () {
+                  navigator.serviceWorker.register('/sw.js').catch(function () {});
+                });
+              }
+            `}
+          </Script>
+        ) : (
+          // Dev builds reuse chunk URLs, so a cached service worker would serve
+          // stale JS against fresh HTML and break hydration. Clean it up.
+          <Script id="unregister-sw" strategy="afterInteractive">
+            {`
+              if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistrations().then(function (registrations) {
+                  registrations.forEach(function (registration) {
+                    registration.unregister();
+                  });
+                });
+              }
+              if ('caches' in window) {
+                caches.keys().then(function (keys) {
+                  keys.forEach(function (key) {
+                    if (key.indexOf('airdelivery-') === 0) caches.delete(key);
+                  });
+                });
+              }
+            `}
+          </Script>
+        )}
       </body>
     </html>
   );

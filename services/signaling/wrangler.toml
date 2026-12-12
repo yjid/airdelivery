@@ -14,9 +14,19 @@ workers_dev = true
 name = "ROOMS"
 class_name = "RoomDO"
 
+# Short-lived "same network" presence list used by Fast connect. One object per
+# hashed IP, so raw addresses are never stored.
+[[durable_objects.bindings]]
+name = "NEARBY"
+class_name = "NearbyDO"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RoomDO"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["NearbyDO"]
 
 [vars]
 ALLOWED_ORIGINS = "https://airdelivery.site,https://www.airdelivery.site"

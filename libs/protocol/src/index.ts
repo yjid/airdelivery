@@ -10,30 +10,40 @@ export const MAX_PEERS = 2;
 /* Room codes                                                                 */
 /* -------------------------------------------------------------------------- */
 
-/** Crockford base32: no I, L, O or U, so codes cannot be misread. */
-export const ROOM_CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+/**
+ * Lowercase letters and digits. Four characters keep a drop easy to say and
+ * type; the signaling server rate-limits joins to make guessing impractical.
+ */
+export const ROOM_CODE_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
+export const ROOM_CODE_LENGTH = 4;
 
 export function generateRoomCode(): string {
-  const bytes = new Uint8Array(8);
-  crypto.getRandomValues(bytes);
-  const chars = Array.from(bytes, (byte) => ROOM_CODE_ALPHABET[byte % 32]);
-  return `${chars.slice(0, 4).join('')}-${chars.slice(4).join('')}`;
+  const chars: string[] = [];
+  // Rejection sampling keeps all 36 symbols equally likely (252 = 7 × 36).
+  while (chars.length < ROOM_CODE_LENGTH) {
+    const bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    for (const byte of bytes) {
+      if (byte >= 252) continue;
+      chars.push(ROOM_CODE_ALPHABET.charAt(byte % 36));
+      if (chars.length === ROOM_CODE_LENGTH) break;
+    }
+  }
+  return chars.join('');
 }
 
-/** Accepts lowercase, spaces and missing dashes. Maps common look-alikes. */
+/** Accepts uppercase, spaces and punctuation; always returns lowercase. */
 export function normalizeRoomCode(input: string): string {
-  const compact = input
+  return input
     .trim()
-    .toUpperCase()
-    .replace(/[^0-9A-Z]/g, '')
-    .replace(/I/g, '1')
-    .replace(/L/g, '1')
-    .replace(/O/g, '0');
-  return compact.length === 8 ? `${compact.slice(0, 4)}-${compact.slice(4)}` : compact;
+    .toLowerCase()
+    .replace(/[^0-9a-z]/g, '');
 }
+
+const ROOM_CODE_PATTERN = new RegExp(`^[0-9a-z]{${ROOM_CODE_LENGTH}}$`);
 
 export function isValidRoomCode(input: string): boolean {
-  return /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/.test(normalizeRoomCode(input));
+  return ROOM_CODE_PATTERN.test(normalizeRoomCode(input));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -117,6 +127,19 @@ export const ServerMessageSchema = z.discriminatedUnion('t', [
     data: SignalDataSchema,
   }),
   z.object({
+    t: z.literal('fast-connect-request'),
+    v: z.literal(PROTOCOL_VERSION),
+    fromSessionId: SessionIdSchema,
+    fromName: DisplayNameSchema,
+    fromCode: z.string(),
+  }),
+  z.object({
+    t: z.literal('fast-connect-decline'),
+    v: z.literal(PROTOCOL_VERSION),
+    fromSessionId: SessionIdSchema.optional(),
+    fromName: DisplayNameSchema,
+  }),
+  z.object({
     t: z.literal('room-closed'),
     v: z.literal(PROTOCOL_VERSION),
     reason: z.string().max(200),
@@ -147,3 +170,54 @@ export type CreateRoomResponse = {
   code: string;
   expiresAt: number;
 };
+
+/* -------------------------------------------------------------------------- */
+/* Nearby (same-network fast connect)                                         */
+/* -------------------------------------------------------------------------- */
+
+export const NearbyRequestSchema = z.object({
+  sessionId: SessionIdSchema,
+  name: DisplayNameSchema,
+  code: z.string().min(1).max(16),
+});
+
+export type NearbyRequest = z.infer<typeof NearbyRequestSchema>;
+
+export const NearbyLeaveSchema = z.object({
+  sessionId: SessionIdSchema,
+  /** When present, only remove the entry if it still belongs to this drop. */
+  code: z.string().max(16).optional(),
+});
+
+export type NearbyLeave = z.infer<typeof NearbyLeaveSchema>;
+
+export const NearbyPeerSchema = z.object({
+  sessionId: SessionIdSchema,
+  name: DisplayNameSchema,
+  code: z.string(),
+});
+
+export type NearbyPeer = z.infer<typeof NearbyPeerSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* Fast connect handshake                                                     */
+/* -------------------------------------------------------------------------- */
+
+export const FastConnectRequestSchema = z.object({
+  fromSessionId: SessionIdSchema,
+  fromName: DisplayNameSchema,
+  fromCode: z.string().min(1).max(16),
+  toSessionId: SessionIdSchema,
+  toCode: z.string().min(1).max(16),
+});
+
+export type FastConnectRequest = z.infer<typeof FastConnectRequestSchema>;
+
+export const FastConnectDeclineSchema = z.object({
+  fromSessionId: SessionIdSchema,
+  fromName: DisplayNameSchema,
+  toSessionId: SessionIdSchema,
+  toCode: z.string().min(1).max(16),
+});
+
+export type FastConnectDecline = z.infer<typeof FastConnectDeclineSchema>;

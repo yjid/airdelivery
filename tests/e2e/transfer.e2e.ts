@@ -24,12 +24,16 @@ test('two browsers transfer a file over WebRTC', async ({ browser }) => {
       buffer: Buffer.from(CONTENT),
     });
 
-  await sender.waitForURL(/\/flight\/[0-9A-Z-]+/, { timeout: 20_000 });
-  const code = sender.url().split('/').pop();
+  await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
+    timeout: 20_000,
+  });
+  const code = (await sender.getByTestId('drop-code').textContent())?.trim();
   expect(code).toBeTruthy();
 
-  await receiver.goto(`/flight/${code}`);
-  await expect(receiver.getByText(/connected/i).first()).toBeVisible({ timeout: 30_000 });
+  await receiver.goto(`/?code=${code}`);
+  await expect(receiver.getByRole('status', { name: /connected with/i })).toBeVisible({
+    timeout: 30_000,
+  });
 
   await expect(receiver.getByText('hello.txt').first()).toBeVisible({ timeout: 30_000 });
   await expect(receiver.getByText('Checksum verified').first()).toBeVisible({ timeout: 30_000 });
@@ -60,9 +64,11 @@ test('multi-chunk file arrives intact', async ({ browser }) => {
     buffer: content,
   });
 
-  await sender.waitForURL(/\/flight\/[0-9A-Z-]+/, { timeout: 20_000 });
-  const code = sender.url().split('/').pop();
-  await receiver.goto(`/flight/${code}`);
+  await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
+    timeout: 20_000,
+  });
+  const code = (await sender.getByTestId('drop-code').textContent())?.trim();
+  await receiver.goto(`/?code=${code}`);
 
   await expect(receiver.getByText('big.bin').first()).toBeVisible({ timeout: 30_000 });
   await expect(receiver.getByText('Checksum verified').first()).toBeVisible({ timeout: 60_000 });

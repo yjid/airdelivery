@@ -7,16 +7,22 @@ export default function ThemeToggle() {
   const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem('theme');
+    const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
+    const applyTheme = () => {
+      const savedTheme = localStorage.getItem('theme');
+      const shouldUseDark =
+        savedTheme === 'dark' || (savedTheme !== 'light' && colorScheme.matches);
+      setIsDark(shouldUseDark);
+      document.documentElement.classList.toggle('dark', shouldUseDark);
+    };
 
-    if (savedTheme === 'dark') {
-      setIsDark(true);
-      document.documentElement.classList.add('dark');
-    } else {
-      // Default to light if no saved preference
-      setIsDark(false);
-      document.documentElement.classList.remove('dark');
-    }
+    const onColorSchemeChange = () => {
+      if (localStorage.getItem('theme') === null) applyTheme();
+    };
+
+    applyTheme();
+    colorScheme.addEventListener('change', onColorSchemeChange);
+    return () => colorScheme.removeEventListener('change', onColorSchemeChange);
   }, []);
 
   const toggleTheme = () => {
@@ -34,10 +40,12 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={toggleTheme}
-      className="p-2 rounded-full text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors"
+      type="button"
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      className="p-2 text-zinc-500 transition hover:text-cobalt dark:text-zinc-400 dark:hover:text-cobalt"
       title="Toggle Dark Mode"
     >
-      {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
     </button>
   );
 }

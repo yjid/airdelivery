@@ -14,7 +14,7 @@ const GUEST = 'guest-session-5678';
 
 function room(now = 1_000) {
   return createRoomState({
-    code: '7KQ2-M9XA',
+    code: 'a7k2',
     hostSessionId: HOST,
     name: 'Host',
     iceServers: [],

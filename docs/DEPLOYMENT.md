@@ -190,7 +190,7 @@ curl https://signal.airdelivery.site/health
 curl -X POST https://signal.airdelivery.site/rooms \
   -H 'content-type: application/json' \
   -d '{"sessionId":"deploy-check-1234","name":"Deploy"}'
-# {"code":"7KQ2-M9XA","expiresAt":...}
+# {"code":"a7k2","expiresAt":...}
 
 # TURN
 curl https://signal.airdelivery.site/turn
