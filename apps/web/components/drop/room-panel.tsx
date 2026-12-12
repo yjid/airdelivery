@@ -13,6 +13,8 @@ export default function RoomPanel({
   toolbar,
   children,
   wide = false,
+  dragging = false,
+  dropAccent = 'blue',
 }: {
   remoteName: string;
   connection: ConnectionInfo;
@@ -20,8 +22,14 @@ export default function RoomPanel({
   toolbar?: ReactNode;
   children: ReactNode;
   wide?: boolean;
+  dragging?: boolean;
+  dropAccent?: 'blue' | 'green';
 }) {
   const relayed = connection.path === 'relay';
+  const dropHighlight =
+    dropAccent === 'green'
+      ? 'border-emerald-500/45 bg-emerald-500/[0.07] shadow-[0_24px_70px_-35px_rgba(16,185,129,0.38)] ring-1 ring-emerald-500/20'
+      : 'border-cobalt/45 bg-cobalt/[0.07] shadow-[0_24px_70px_-35px_rgba(59,130,246,0.38)] ring-1 ring-cobalt/20';
 
   return (
     <section
@@ -59,7 +67,11 @@ export default function RoomPanel({
       {toolbar}
 
       <div
-        className={`mt-5 rounded-[2rem] border border-black/[0.05] bg-black/[0.03] shadow-[0_24px_70px_-40px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-500 ease-out motion-reduce:transition-none dark:border-white/10 dark:bg-white/[0.05] ${
+        className={`mt-5 rounded-[2rem] border backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-300 ease-out motion-reduce:transition-none ${
+          dragging
+            ? dropHighlight
+            : 'border-black/[0.05] bg-black/[0.03] shadow-[0_24px_70px_-40px_rgba(0,0,0,0.28)] dark:border-white/10 dark:bg-white/[0.05]'
+        } ${
           wide
             ? 'mt-3 flex min-h-0 flex-1 flex-col overflow-hidden p-2 sm:p-4 lg:p-5'
             : 'p-4 sm:p-6 lg:p-8'

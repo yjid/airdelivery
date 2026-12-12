@@ -165,6 +165,8 @@ export default function TransferView({
           connection={connection}
           permission={permission}
           wide
+          dragging={dragging}
+          dropAccent={activeDirection === 'send' ? 'blue' : 'green'}
           toolbar={
             <div className="mt-3 w-[calc(100%-1rem)] self-center sm:w-full sm:max-w-md">
               <div
@@ -205,7 +207,7 @@ export default function TransferView({
                   onClick={() => setActiveDirection('receive')}
                   className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition ${
                     activeDirection === 'receive'
-                      ? 'bg-cobalt text-white shadow-sm'
+                      ? 'bg-emerald-600 text-white shadow-sm'
                       : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100'
                   }`}
                 >
@@ -234,8 +236,9 @@ export default function TransferView({
             <div className="mb-2 flex shrink-0 flex-wrap items-end justify-between gap-3 lg:mb-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-zinc-700 dark:text-zinc-200">
-                  {activeDirection === 'send' ? 'To' : 'From'} {remoteName} · {activeQueue.length}{' '}
-                  file{activeQueue.length === 1 ? '' : 's'}
+                  {dragging
+                    ? `Drop files to send to ${remoteName}`
+                    : `${activeDirection === 'send' ? 'To' : 'From'} ${remoteName} · ${activeQueue.length} file${activeQueue.length === 1 ? '' : 's'}`}
                 </p>
               </div>
               <TransferStats
@@ -313,19 +316,6 @@ export default function TransferView({
           </div>
         </RoomPanel>
       </div>
-      {dragging && (
-        <div className="pointer-events-none absolute inset-3 z-30 flex items-center justify-center rounded-[2rem] border-2 border-dashed border-cobalt bg-[var(--paper)]/85 p-6 text-center shadow-xl backdrop-blur-sm">
-          <div>
-            <Upload className="mx-auto h-10 w-10 text-cobalt" />
-            <p className="mt-3 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-              Drop files to send to {remoteName}
-            </p>
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-              They’ll be added to this transfer
-            </p>
-          </div>
-        </div>
-      )}
       {receiveSettingsOpen && (
         <div
           className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"

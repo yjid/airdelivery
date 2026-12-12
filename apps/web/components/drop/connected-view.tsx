@@ -11,6 +11,7 @@ export default function ConnectedView({
   remoteName,
   connection,
   permission,
+  dragging,
   onPickFiles,
   onPickFolder,
   onLeave,
@@ -18,6 +19,7 @@ export default function ConnectedView({
   remoteName: string;
   connection: ConnectionInfo;
   permission: LocalNetworkPermission;
+  dragging: boolean;
   onPickFiles: () => void;
   onPickFolder: () => void;
   onLeave: () => void;
@@ -26,14 +28,21 @@ export default function ConnectedView({
 
   return (
     <div className="flex h-full w-full items-center justify-center overflow-y-auto p-4 sm:p-6">
-      <RoomPanel remoteName={remoteName} connection={connection} permission={permission}>
+      <RoomPanel
+        remoteName={remoteName}
+        connection={connection}
+        permission={permission}
+        dragging={dragging}
+        dropAccent="green"
+      >
         <div className="px-4 py-8 text-center sm:px-8 sm:py-10">
           <p className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Ready to send
+            {dragging ? 'Drop files to send' : 'Ready to send'}
           </p>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
-            Drop files anywhere or choose what to send to {remoteName}. Your files are encrypted in
-            transit.
+            {dragging
+              ? `Add files to your drop with ${remoteName}.`
+              : `Drop files anywhere or choose what to send to ${remoteName}. Your files are encrypted in transit.`}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
             <Action onClick={onPickFiles} variant="primary" icon={<Upload className="h-4 w-4" />}>

@@ -551,6 +551,7 @@ export default function Workspace() {
               remoteName={remote.name}
               connection={connection}
               permission={localNetworkPermission}
+              dragging={dragging}
               onPickFiles={() => fileInput.current?.click()}
               onPickFolder={() => folderInput.current?.click()}
               onLeave={leave}
