@@ -382,59 +382,20 @@ html:not(.dark):not(.light) body {
 }
 
 .dropzone-title {
-  position: relative;
-  isolation: isolate;
   color: currentColor;
   background-image: linear-gradient(
     100deg,
     currentColor 0%,
-    currentColor 28%,
-    var(--cobalt) 42%,
-    #a879ff 49%,
-    #ef8fc2 54%,
-    currentColor 67%,
+    currentColor 42%,
+    color-mix(in srgb, currentColor 82%, var(--cobalt)) 50%,
+    currentColor 58%,
     currentColor 100%
   );
-  background-size: 260% 100%;
+  background-size: 220% 100%;
   background-position: 100% 0;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: dropzone-title-shimmer 4.5s ease-in-out infinite;
-}
-
-.dropzone-title-word {
-  display: inline-block;
-  margin-inline-end: 0.24em;
-}
-
-.dropzone-title-letter {
-  display: inline-block;
-  animation: dropzone-letter-pop 700ms cubic-bezier(0.18, 0.89, 0.32, 1.35) both;
-}
-
-.dropzone-title::before,
-.dropzone-title::after {
-  position: absolute;
-  z-index: -1;
-  color: var(--cobalt);
-  -webkit-text-fill-color: var(--cobalt);
-  pointer-events: none;
-}
-
-.dropzone-title::before {
-  content: '✦';
-  top: -0.18em;
-  right: 8%;
-  font-size: 0.32em;
-  animation: dropzone-twinkle 2.4s ease-in-out infinite;
-}
-
-.dropzone-title::after {
-  content: '✧';
-  bottom: -0.12em;
-  left: 10%;
-  font-size: 0.24em;
-  animation: dropzone-twinkle 2.4s ease-in-out 1.2s infinite;
+  animation: dropzone-title-shimmer 8s ease-in-out infinite;
 }
 
 .dropzone-shell.is-dragging .dropzone-title {
@@ -452,33 +413,6 @@ html:not(.dark):not(.light) body {
   }
 }
 
-@keyframes dropzone-letter-pop {
-  0% {
-    opacity: 0;
-    transform: translateY(0.38em) rotate(-8deg) scale(0.72);
-  }
-  65% {
-    opacity: 1;
-    transform: translateY(-0.1em) rotate(3deg) scale(1.12);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) rotate(0) scale(1);
-  }
-}
-
-@keyframes dropzone-twinkle {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: scale(0.6) rotate(-18deg);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.2) rotate(14deg);
-  }
-}
-
 @keyframes dropzone-beam-turn {
   to {
     --dropzone-beam-angle: 360deg;
@@ -492,10 +426,7 @@ html:not(.dark):not(.light) body {
 
   .dropzone-shell,
   .dropzone-beam,
-  .dropzone-title,
-  .dropzone-title-letter,
-  .dropzone-title::before,
-  .dropzone-title::after {
+  .dropzone-title {
     animation: none;
     transition: none;
   }

@@ -72,7 +72,6 @@ export default function LobbyView({
 }) {
   const hasCode = Boolean(code);
   const [mounted, setMounted] = useState(false);
-  const titleWords = (dragging ? 'Drop it' : 'Drop files here').split(' ');
 
   useEffect(() => setMounted(true), []);
 
@@ -186,23 +185,8 @@ export default function LobbyView({
         }`}
       >
         <span aria-hidden="true" className="dropzone-beam" />
-        <h1
-          aria-label={titleWords.join(' ')}
-          className="dropzone-title text-3xl font-semibold leading-tight tracking-tight text-zinc-950 min-[380px]:text-4xl sm:text-5xl dark:text-white"
-        >
-          {titleWords.map((word, wordIndex) => (
-            <span aria-hidden="true" className="dropzone-title-word" key={`${word}-${wordIndex}`}>
-              {Array.from(word).map((letter, letterIndex) => (
-                <span
-                  className="dropzone-title-letter"
-                  key={`${letter}-${letterIndex}`}
-                  style={{ animationDelay: `${(wordIndex * 5 + letterIndex) * 34}ms` }}
-                >
-                  {letter}
-                </span>
-              ))}
-            </span>
-          ))}
+        <h1 className="dropzone-title text-3xl font-semibold leading-tight tracking-tight text-zinc-950 min-[380px]:text-4xl sm:text-5xl dark:text-white">
+          {dragging ? 'Drop it' : 'Drop files here'}
         </h1>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-zinc-600 sm:mt-3 sm:text-base dark:text-zinc-300">
           Send anything, straight from your browser to theirs. Encrypted, no uploads, no size
