@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- ICE now tries host/STUN paths first and only adds TURN after a short timeout, using
+  `setConfiguration` + an ICE restart. Same-network transfers no longer get downgraded to a relay
+  just because the relay answered first.
+- Added extra STUN servers for better server-reflexive coverage on restrictive networks.
+
+### Added
+
+- A **Connection details** panel showing the selected candidate pair, per-side candidate counts and
+  the browser's Local Network Access permission state.
+- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) with a direct-vs-relay checklist.
+
+### Fixed
+
+- The direct/relay badge now uses the candidate pair the browser actually selected instead of the
+  last successful pair, which could label a direct transfer as relayed.
+
 ## 2.0.0 — December 2026
 
 ### Added

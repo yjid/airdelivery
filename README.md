@@ -88,6 +88,14 @@ bun run build
 Copy `apps/web/.env.example` and `services/signaling/.dev.vars.example` for environment variables.
 Without TURN the app still works on many networks, but symmetric NAT needs a relay.
 
+## Troubleshooting
+
+Direct connections need a working local path. mDNS, client isolation, UDP blocking and browser
+Local Network permissions are the usual reasons two devices on the same Wi-Fi still relay.
+
+- Open **Connection details** on a drop to see the selected pair and candidate counts.
+- See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for the full checklist.
+
 ## Contributing
 
 Contributions are welcome — protocol tests, browser compatibility reports, accessibility and UI polish especially.

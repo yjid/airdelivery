@@ -21,6 +21,8 @@ import { Badge } from '@/lib/badge';
 import { useWebRTCActions, useWebRTCState } from '@/context/WebRTCContext';
 import { MetricsSection } from '@/components/room/MetricSection';
 import { QueueTray } from '@/components/room/QueueTray';
+import { ConnectionDetails } from '@/components/room/ConnectionDetails';
+import { useLocalNetworkPermission } from '@/hooks/useLocalNetworkPermission';
 import AskToShareSection from '@/components/room/share';
 
 export default function RoomPage() {
@@ -62,6 +64,7 @@ export default function RoomPage() {
   const [copiedCode, setCopiedCode] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
   const joiningRef = useRef(false);
+  const localNetworkPermission = useLocalNetworkPermission();
 
   useEffect(() => {
     if (!code || roomCode === code || joiningRef.current) return;
@@ -271,10 +274,13 @@ export default function RoomPage() {
                 How the connection works
               </p>
               <p className="mt-1">
-                Devices try a direct WebRTC path first. If NAT or a firewall blocks it, an encrypted
-                TURN relay is used automatically. File contents never pass through signaling.
+                Devices get a few seconds to find a direct path. Only then is an encrypted TURN
+                relay added, so a working local network stays at full speed. File contents never
+                pass through signaling.
               </p>
             </div>
+
+            <ConnectionDetails connection={connection} permission={localNetworkPermission} />
           </div>
         </section>
 

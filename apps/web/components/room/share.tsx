@@ -78,8 +78,9 @@ export default function AskToShareSection() {
       </div>
 
       <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-        Same network? Expect LAN speeds. Across the internet, direct P2P is best and TURN relay is
-        the automatic fallback. Keep the tab open while a transfer runs.
+        Same network? Allow Local network access when your browser asks, then expect LAN speeds.
+        Guest, college and hotspot networks often isolate devices, so those use the TURN relay. Keep
+        the tab open while a transfer runs.
       </p>
     </div>
   );

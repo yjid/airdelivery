@@ -28,8 +28,10 @@ flowchart LR
 2. Each peer opens `wss://…/ws?code=…&sessionId=…`; the DO joins or re-binds the session.
 3. The host creates two ordered DataChannels: `control` and `fileTransfer`.
 4. Perfect negotiation handles offers, answers, glare and ICE restarts.
-5. If a direct candidate pair fails, TURN relays the same encrypted DTLS packets.
-6. Rooms expire after two hours; explicit host leave closes the room immediately.
+5. The first ICE pass uses STUN only, so host/srflx pairs get a real chance before any relay.
+6. If no direct pair connects within a few seconds, the client adds TURN with
+   `setConfiguration` + an ICE restart and relays the same encrypted DTLS packets.
+7. Rooms expire after two hours; explicit host leave closes the room immediately.
 
 Sessions use a persisted client ID rather than a socket ID, so a refresh or network blip can
 rejoin the same peer slot. A replacement socket invalidates the old socket's close event.
