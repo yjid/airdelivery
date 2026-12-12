@@ -442,7 +442,12 @@ html:not(.dark):not(.light) body {
 }
 
 @keyframes dropzone-title-shimmer {
-  50% {
+  0%,
+  100% {
+    background-position: 100% 0;
+  }
+  45%,
+  65% {
     background-position: 0 0;
   }
 }
