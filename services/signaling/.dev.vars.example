@@ -1,7 +1,8 @@
-# Local development (copy to .dev.vars for wrangler dev)
+# Local development only (copy to .dev.vars for wrangler dev).
 # Bun dev server reads .env automatically.
+# Never add localhost to wrangler.toml — production must not accept it.
 
-ALLOWED_ORIGINS=http://localhost:3000,https://airdelivery.site
+ALLOWED_ORIGINS=http://localhost:3000,https://airdelivery.site,https://www.airdelivery.site
 
 # Cloudflare Realtime TURN (1 TB/month free egress).
 # Create a TURN key in the Cloudflare dashboard, then set these.

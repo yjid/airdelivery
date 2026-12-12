@@ -25,6 +25,11 @@ function staticTurn(env: TurnEnv): IceServer[] {
   ];
 }
 
+function hasTurnUrl(server: IceServer): boolean {
+  const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
+  return urls.some((url) => url.startsWith('turn:') || url.startsWith('turns:'));
+}
+
 /**
  * Returns ICE servers for a client.
  *
@@ -36,7 +41,7 @@ export async function getIceServers(env: TurnEnv): Promise<IceServer[]> {
   if (env.TURN_KEY_ID && env.TURN_API_TOKEN) {
     try {
       const response = await fetch(
-        `https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate`,
+        `https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`,
         {
           method: 'POST',
           headers: {
@@ -57,8 +62,9 @@ export async function getIceServers(env: TurnEnv): Promise<IceServer[]> {
             ? [data.iceServers]
             : [];
 
-        if (generated.length > 0) {
-          return [...STUN_SERVERS, ...generated];
+        const turnServers = generated.filter(hasTurnUrl);
+        if (turnServers.length > 0) {
+          return [...STUN_SERVERS, ...turnServers];
         }
       }
     } catch (error) {
@@ -68,4 +74,3 @@ export async function getIceServers(env: TurnEnv): Promise<IceServer[]> {
 
   return [...STUN_SERVERS, ...staticTurn(env)];
 }
-

@@ -14,7 +14,7 @@ The easiest way to transfer files between devices. No uploads, no accounts, no w
 [![GitHub Stars](https://img.shields.io/github/stars/yjid/airdelivery?style=social)](https://github.com/yjid/airdelivery)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-orange.svg)](LICENSE)
 
-[Website](https://airdelivery.site) · [Architecture](docs/ARCHITECTURE.md) · [Feedback](https://github.com/yjid/airdelivery/issues/new?template=feedback.yml)
+[Website](https://airdelivery.site) · [Feedback](https://github.com/yjid/airdelivery/issues/new?template=feedback.yml)
 
 </div>
 
@@ -61,24 +61,6 @@ bun run bench
 ```
 
 The benchmark transfers 40 MB between two local Chromium contexts and prints MB/s. When sharing a result, include the browser, CPU and whether the connection was direct or relayed.
-
-## Architecture
-
-```mermaid
-flowchart LR
-  A[Browser A] -- WebSocket<br/>SDP + ICE --> S[Cloudflare Worker<br/>+ Durable Object]
-  B[Browser B] -- WebSocket<br/>SDP + ICE --> S
-  A == WebRTC DataChannel<br/>encrypted ==> B
-  S -. short-lived credentials .-> T[Cloudflare TURN]
-  A -. relay fallback .-> T
-  T -. relay fallback .-> B
-```
-
-- `apps/web` — Next.js UI, signaling client, WebRTC manager and transfer engine.
-- `libs/protocol` — shared Zod schemas, binary frame codec and path safety.
-- `services/signaling` — Cloudflare Worker + one Durable Object per drop, plus a Bun dev server.
-
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Run locally
 

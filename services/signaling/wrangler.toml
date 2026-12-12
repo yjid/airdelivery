@@ -19,7 +19,10 @@ tag = "v1"
 new_sqlite_classes = ["RoomDO"]
 
 [vars]
-ALLOWED_ORIGINS = "http://localhost:3000,https://airdelivery.site,https://www.airdelivery.site"
+ALLOWED_ORIGINS = "https://airdelivery.site,https://www.airdelivery.site"
+
+# Local development origins belong in .dev.vars, not here:
+# ALLOWED_ORIGINS=http://localhost:3000
 
 # Secrets (wrangler secret put ...):
 #   TURN_KEY_ID

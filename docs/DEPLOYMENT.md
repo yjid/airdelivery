@@ -32,13 +32,26 @@ curl https://airdelivery-signaling.<account>.workers.dev/health
 
 ### Add TURN credentials
 
-Create a TURN key in the Cloudflare dashboard (Realtime → TURN), then:
+1. Open Cloudflare dashboard → **Realtime** → **TURN Server**
+   ([direct link](https://dash.cloudflare.com/?to=/:account/realtime/turn)).
+2. **Create TURN key**. Name it something like `airdelivery-production`.
+3. Copy both values immediately:
+   - **Key ID** (`uid`) → `TURN_KEY_ID`
+   - **Key secret / API token** (`secret`) → `TURN_API_TOKEN`
+
+The secret is shown **once**. If you lose it, create a new key.
+
+These are not the same as a general Cloudflare API token. If you create the key from the
+dashboard, you do not need a general API token at all. Only the API route
+(`POST /accounts/{account_id}/calls/turn_keys`, permission `Realtime Admin`) needs one.
+
+Store them as Worker secrets:
 
 ```bash
 cd services/signaling
 bunx wrangler secret put TURN_KEY_ID
 bunx wrangler secret put TURN_API_TOKEN
-bunx wrangler deploy
+bun run deploy
 ```
 
 Cloudflare may require a billing profile to enable Realtime; the first 1,000 GB of egress is still free.
@@ -50,7 +63,7 @@ STUN is always included.
 Check that credentials are returned:
 
 ```bash
-curl https://airdelivery-signaling.<account>.workers.dev/turn
+curl https://signal.airdelivery.site/turn
 # {"iceServers":[{"urls":[...]},{"urls":["turn:..."],"username":"...","credential":"..."}],"ttl":3600}
 ```
 
@@ -91,6 +104,9 @@ ALLOWED_ORIGINS = "https://airdelivery.site,https://www.airdelivery.site"
 
 For preview deployments, add your Vercel preview pattern or use a wildcard origin only in a
 staging Worker.
+
+Do not put `http://localhost:3000` in `wrangler.toml`. Local development uses
+`services/signaling/.dev.vars` instead, so production never accepts local origins.
 
 ---
 
