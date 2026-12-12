@@ -178,12 +178,13 @@ export default function LobbyView({
 
       <div
         onClick={onPickFiles}
-        className={`w-full max-w-[680px] cursor-pointer rounded-[1.5rem] border px-5 py-8 text-center shadow-[0_24px_70px_-40px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-500 ease-out motion-reduce:transition-none sm:rounded-[2rem] sm:px-10 sm:py-14 ${
+        className={`dropzone-shell w-full max-w-[680px] cursor-pointer rounded-[1.5rem] border px-5 py-8 text-center shadow-[0_24px_70px_-40px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-500 ease-out motion-reduce:transition-none sm:rounded-[2rem] sm:px-10 sm:py-14 ${
           dragging
-            ? 'border-cobalt/40 bg-cobalt/[0.06]'
+            ? 'is-dragging border-cobalt/40 bg-cobalt/[0.06]'
             : 'border-black/[0.05] bg-black/[0.03] hover:bg-black/[0.045] dark:border-white/10 dark:bg-white/[0.05] dark:hover:bg-white/[0.07]'
         }`}
       >
+        <span aria-hidden="true" className="dropzone-beam" />
         <h1 className="text-3xl font-semibold leading-tight tracking-tight text-zinc-950 min-[380px]:text-4xl sm:text-5xl dark:text-white">
           {dragging ? 'Drop it' : 'Drop files here'}
         </h1>
