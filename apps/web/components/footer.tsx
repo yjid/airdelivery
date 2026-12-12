@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, Coffee, MessageSquare, X } from 'lucide-react';
-import { BUY_ME_A_COFFEE_URL, FEEDBACK_URL, X_URL } from '@/lib/links';
+import { ChevronDown, MessageSquare } from 'lucide-react';
+import { FEEDBACK_URL } from '@/lib/links';
 import { useWebRTCState } from '@/context/WebRTCContext';
 import { faqs, howToSteps } from '@/lib/faq';
 import { usePathname } from 'next/navigation';
@@ -12,7 +12,6 @@ import { BuyMeACoffeeButton, XFollowButton } from './social-links';
 
 export default function FooterStrip() {
   const [showTerms, setShowTerms] = useState(false);
-  const [mobileContent, setMobileContent] = useState<'how' | 'faq' | null>(null);
   const { queue, recvQueue, members, sessionId } = useWebRTCState();
   const isHomePage = usePathname() === '/';
   const peerConnected = members.some(
@@ -25,66 +24,6 @@ export default function FooterStrip() {
   return (
     <>
       <footer className="relative z-40 w-full shrink-0">
-        {mobileContent && (
-          <section
-            role="region"
-            id="mobile-footer-panel"
-            aria-labelledby="mobile-footer-panel-title"
-            className="absolute inset-x-0 bottom-full z-50 max-h-[min(65svh,560px)] overflow-y-auto overscroll-contain border-t border-black/10 bg-[var(--paper)] px-4 pb-5 pt-4 shadow-[0_-16px_50px_-28px_rgba(0,0,0,0.5)] sm:hidden dark:border-white/10"
-          >
-            <div className="mx-auto w-full max-w-xl">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h2
-                  id="mobile-footer-panel-title"
-                  className="text-base font-semibold text-zinc-900 dark:text-zinc-100"
-                >
-                  {mobileContent === 'how' ? 'How it works' : 'Frequently asked questions'}
-                </h2>
-                <button
-                  type="button"
-                  aria-label="Close footer panel"
-                  onClick={() => setMobileContent(null)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full text-zinc-500 transition hover:bg-black/5 dark:text-zinc-400 dark:hover:bg-white/10"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              {mobileContent === 'how' ? (
-                <ol className="divide-y divide-black/10 dark:divide-white/10">
-                  {howToSteps.map((step, index) => (
-                    <li key={step.name} className="flex gap-3 py-4 first:pt-1">
-                      <span className="pt-0.5 font-mono text-sm text-zinc-400">0{index + 1}</span>
-                      <div>
-                        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                          {step.name}
-                        </h3>
-                        <p className="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                          {step.text}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <div className="divide-y divide-black/10 dark:divide-white/10">
-                  {faqs.map((faq) => (
-                    <details key={faq.q} className="group py-4 first:pt-1">
-                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                        {faq.q}
-                        <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400 transition group-open:rotate-180" />
-                      </summary>
-                      <p className="pb-1 pr-6 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                        {faq.a}
-                      </p>
-                    </details>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-        )}
-
         <div className="hidden min-h-14 w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-2 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-x-5 sm:px-5 lg:px-8">
           <div className="flex min-w-0 items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
             <span className="whitespace-nowrap">© {new Date().getFullYear()}</span>
@@ -191,46 +130,52 @@ export default function FooterStrip() {
             <span>Open source</span>
           </p>
         </div>
-        <div className="border-t border-black/10 bg-[var(--paper)] px-4 py-3 sm:hidden dark:border-white/10">
+        <div className="border-t border-black/10 bg-[var(--paper)] px-4 py-2 sm:hidden dark:border-white/10">
           <nav
-            aria-label="More information"
-            className="mx-auto flex w-full max-w-xl flex-col gap-3"
+            aria-label="Footer information"
+            className="mx-auto flex w-full max-w-xl flex-col gap-2"
           >
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                aria-expanded={mobileContent === 'how'}
-                aria-controls="mobile-footer-panel"
-                onClick={() => setMobileContent((current) => (current === 'how' ? null : 'how'))}
-                className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium transition ${
-                  mobileContent === 'how'
-                    ? 'border-cobalt/30 bg-cobalt/10 text-cobalt'
-                    : 'border-black/10 bg-black/[0.03] text-zinc-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200'
-                }`}
-              >
+            <details className="group border-b border-black/10 py-1 dark:border-white/10">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                 How it works
-                <ChevronDown
-                  className={`h-4 w-4 transition ${mobileContent === 'how' ? 'rotate-180' : ''}`}
-                />
-              </button>
-              <button
-                type="button"
-                aria-expanded={mobileContent === 'faq'}
-                aria-controls="mobile-footer-panel"
-                onClick={() => setMobileContent((current) => (current === 'faq' ? null : 'faq'))}
-                className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium transition ${
-                  mobileContent === 'faq'
-                    ? 'border-cobalt/30 bg-cobalt/10 text-cobalt'
-                    : 'border-black/10 bg-black/[0.03] text-zinc-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200'
-                }`}
-              >
+                <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400 transition group-open:rotate-180" />
+              </summary>
+              <ol className="divide-y divide-black/10 dark:divide-white/10">
+                {howToSteps.map((step, index) => (
+                  <li key={step.name} className="flex gap-3 py-3 first:pt-1">
+                    <span className="pt-0.5 font-mono text-xs text-zinc-400">0{index + 1}</span>
+                    <div>
+                      <h3 className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                        {step.name}
+                      </h3>
+                      <p className="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                        {step.text}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </details>
+            <details className="group border-b border-black/10 py-1 dark:border-white/10">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                 FAQ
-                <ChevronDown
-                  className={`h-4 w-4 transition ${mobileContent === 'faq' ? 'rotate-180' : ''}`}
-                />
-              </button>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+                <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400 transition group-open:rotate-180" />
+              </summary>
+              <div className="divide-y divide-black/10 dark:divide-white/10">
+                {faqs.map((faq) => (
+                  <details key={faq.q} className="group/faq py-2">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                      {faq.q}
+                      <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400 transition group-open/faq:rotate-180" />
+                    </summary>
+                    <p className="pb-2 pr-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                      {faq.a}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </details>
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0 text-xs text-zinc-500 dark:text-zinc-400">
               <span>© {new Date().getFullYear()}</span>
               <button
                 type="button"
@@ -273,30 +218,6 @@ export default function FooterStrip() {
                 Feedback
               </a>
             </div>
-            {isHomePage && (
-              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-black/10 pt-3 dark:border-white/10">
-                <a
-                  href={BUY_ME_A_COFFEE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded px-1 text-xs font-medium text-zinc-600 transition hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white"
-                >
-                  <Coffee className="h-4 w-4 text-amber-500" />
-                  Buy me a coffee
-                </a>
-                <a
-                  href={X_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded px-1 text-xs font-medium text-zinc-600 transition hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white"
-                >
-                  <span aria-hidden className="font-semibold">
-                    𝕏
-                  </span>
-                  Follow @imgochi
-                </a>
-              </div>
-            )}
           </nav>
         </div>
         {isHomePage && (

@@ -42,73 +42,7 @@ type Listener<K extends keyof Events> = (payload: Events[K]) => void;
 const SESSION_KEY = 'airdelivery.session';
 // Scoped to the tab so two tabs/browser sessions don't both show as the same
 // person. The name is cosmetic; the session ID still handles reconnect.
-const NAME_KEY = 'airdelivery.name.v2';
-
-const NAME_ADJECTIVES = [
-  'Amber',
-  'Astral',
-  'Atomic',
-  'Blazing',
-  'Bold',
-  'Brave',
-  'Bright',
-  'Bronze',
-  'Chrome',
-  'Cobalt',
-  'Cosmic',
-  'Crimson',
-  'Crystal',
-  'Daring',
-  'Dawn',
-  'Electric',
-  'Emerald',
-  'Feral',
-  'Fierce',
-  'Frost',
-  'Galactic',
-  'Gentle',
-  'Golden',
-  'Granite',
-  'Hidden',
-  'Hyper',
-  'Indigo',
-  'Jade',
-  'Lunar',
-  'Magenta',
-  'Mellow',
-  'Midnight',
-  'Neon',
-  'Noble',
-  'Nova',
-  'Obsidian',
-  'Ocean',
-  'Onyx',
-  'Phantom',
-  'Pixel',
-  'Plasma',
-  'Polar',
-  'Quantum',
-  'Quiet',
-  'Rapid',
-  'Ruby',
-  'Sapphire',
-  'Shadow',
-  'Solar',
-  'Sonic',
-  'Starlight',
-  'Steel',
-  'Sunset',
-  'Swift',
-  'Teal',
-  'Thunder',
-  'Turbo',
-  'Twilight',
-  'Ultra',
-  'Velvet',
-  'Violet',
-  'Wild',
-  'Zen',
-];
+const NAME_KEY = 'airdelivery.name.v3';
 
 const CHARACTER_NAMES = [
   // Anime
@@ -310,12 +244,7 @@ function pick<T>(items: readonly T[]): T {
 }
 
 function randomName(): string {
-  const character = pick(CHARACTER_NAMES);
-  const adjective = pick(NAME_ADJECTIVES);
-  // "The Flash" reads better as "Cosmic Flash" than "Cosmic The Flash".
-  return character.startsWith('The ')
-    ? `${adjective} ${character.slice(4)}`
-    : `${adjective} ${character}`;
+  return pick(CHARACTER_NAMES);
 }
 
 export function getSessionId(): string {

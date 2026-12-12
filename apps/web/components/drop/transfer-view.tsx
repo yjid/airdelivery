@@ -159,7 +159,7 @@ export default function TransferView({
 
   return (
     <div className="relative h-full min-h-0 w-full overflow-hidden">
-      <div className="flex h-full min-h-0 items-center justify-center px-0 pt-0 pb-0 sm:-translate-y-3 sm:px-5 sm:pt-1 sm:pb-12">
+      <div className="flex h-full min-h-0 items-center justify-center px-2 pt-0 pb-0 sm:-translate-y-3 sm:px-5 sm:pt-1 sm:pb-12">
         <RoomPanel
           remoteName={remoteName}
           connection={connection}
@@ -168,7 +168,7 @@ export default function TransferView({
           dragging={dragging}
           dropAccent={activeDirection === 'send' ? 'blue' : 'green'}
           toolbar={
-            <div className="mt-3 w-[calc(100%-1rem)] self-center sm:w-full sm:max-w-md">
+            <div className="mt-3 w-full self-center sm:max-w-md">
               <div
                 role="tablist"
                 aria-label="Transfer direction"

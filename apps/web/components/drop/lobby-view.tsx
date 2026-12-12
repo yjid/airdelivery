@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { NearbyPeer } from '@airdelivery/protocol';
 import { GITHUB_REPO } from '@/lib/links';
+import { BuyMeACoffeeButton, XFollowButton } from '@/components/social-links';
 
 export default function LobbyView({
   code,
@@ -78,7 +79,7 @@ export default function LobbyView({
   const visibleName = mounted ? selfName : 'Guest';
 
   return (
-    <div className="translate-y-12 flex max-h-full w-full flex-col items-center overflow-y-auto px-4 pt-3 pb-5 sm:translate-y-0 sm:px-4 sm:pt-5 sm:pb-7">
+    <div className="flex h-full min-h-0 max-h-full w-full flex-col items-center overflow-y-auto px-4 pt-2 pb-4 sm:h-auto sm:px-4 sm:pt-5 sm:pb-7">
       {incomingRequests.length > 0 && (
         <section
           aria-label="Connection requests"
@@ -125,7 +126,7 @@ export default function LobbyView({
         </section>
       )}
 
-      <div className="mt-3 mb-4 flex w-full max-w-[680px] flex-col items-center gap-2 text-center sm:mt-8 sm:mb-8">
+      <div className="mt-2 mb-3 flex w-full max-w-[680px] flex-col items-center gap-2 text-center sm:mt-8 sm:mb-8">
         <p className="inline-flex flex-wrap items-center justify-center gap-x-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
           <Radar className="h-4 w-4" /> Fast connect
           <span aria-hidden className="text-zinc-400 dark:text-zinc-500">
@@ -178,7 +179,7 @@ export default function LobbyView({
 
       <div
         onClick={onPickFiles}
-        className={`dropzone-shell w-full max-w-[680px] cursor-pointer rounded-[1.5rem] border px-5 py-8 text-center shadow-[0_24px_70px_-40px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-500 ease-out motion-reduce:transition-none sm:rounded-[2rem] sm:px-10 sm:py-14 ${
+        className={`dropzone-shell w-full max-w-[680px] cursor-pointer rounded-[1.5rem] border px-4 py-6 text-center shadow-[0_24px_70px_-40px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-500 ease-out motion-reduce:transition-none sm:rounded-[2rem] sm:px-10 sm:py-14 ${
           dragging
             ? 'is-dragging border-cobalt/40 bg-cobalt/[0.06]'
             : 'border-black/[0.05] bg-black/[0.03] hover:bg-black/[0.045] dark:border-white/10 dark:bg-white/[0.05] dark:hover:bg-white/[0.07]'
@@ -305,7 +306,7 @@ export default function LobbyView({
         href={GITHUB_REPO}
         target="_blank"
         rel="noreferrer"
-        className="group mt-6 inline-flex shrink-0 max-w-full items-center gap-2 text-center text-sm font-medium text-zinc-700 transition hover:text-zinc-950 sm:mt-10 dark:text-zinc-300 dark:hover:text-white"
+        className="group mt-4 inline-flex shrink-0 max-w-full items-center gap-2 text-center text-sm font-medium text-zinc-700 transition hover:text-zinc-950 sm:mt-10 dark:text-zinc-300 dark:hover:text-white"
       >
         <Star aria-hidden className="h-4 w-4 shrink-0 fill-amber-400 text-amber-400" />
         <span className="underline decoration-zinc-300 decoration-dotted underline-offset-4 transition group-hover:decoration-zinc-500 dark:decoration-zinc-600 dark:group-hover:decoration-zinc-400">
@@ -317,6 +318,15 @@ export default function LobbyView({
         />
         <span className="sr-only">(opens in a new tab)</span>
       </a>
+
+      <div
+        role="group"
+        aria-label="Support and follow"
+        className="mt-auto flex shrink-0 flex-row items-center justify-center gap-3 pt-4 sm:hidden"
+      >
+        <BuyMeACoffeeButton compact />
+        <XFollowButton compact />
+      </div>
     </div>
   );
 }

@@ -82,10 +82,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
 
       <body
-        className={`${inter.variable} ${geistMono.variable} h-[100svh] overflow-hidden font-sans antialiased`}
+        className={`${inter.variable} ${geistMono.variable} min-h-[100svh] overflow-x-hidden font-sans antialiased md:h-[100svh] md:overflow-hidden`}
       >
         <Providers>
-          <div className="page-entry flex h-[100svh] flex-col overflow-hidden">
+          <div className="page-entry flex min-h-[100svh] flex-col overflow-visible md:h-[100svh] md:min-h-0 md:overflow-hidden">
             <Header />
             {children}
             <FooterStrip />

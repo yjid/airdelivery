@@ -275,7 +275,15 @@ export class PeerSession {
         });
       }
     } catch (error) {
-      this.options.emit('error', error instanceof Error ? error.message : 'Could not create offer');
+      // Closing a peer while createOffer is pending can reject with a browser
+      // "User-Initiated Abort" error. That's an expected cancellation, not a
+      // connection failure to show to the user.
+      if (!this.closed) {
+        this.options.emit(
+          'error',
+          error instanceof Error ? error.message : 'Could not create offer',
+        );
+      }
     } finally {
       this.makingOffer = false;
     }
@@ -298,7 +306,7 @@ export class PeerSession {
       try {
         await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
       } catch (error) {
-        if (!this.ignoreOffer) {
+        if (!this.closed && !this.ignoreOffer) {
           this.options.emit(
             'error',
             error instanceof Error ? error.message : 'Could not add ICE candidate',
@@ -345,10 +353,12 @@ export class PeerSession {
       await this.flushCandidates();
       void this.updateConnectionInfo();
     } catch (error) {
-      this.options.emit(
-        'error',
-        error instanceof Error ? error.message : 'Could not apply remote description',
-      );
+      if (!this.closed) {
+        this.options.emit(
+          'error',
+          error instanceof Error ? error.message : 'Could not apply remote description',
+        );
+      }
     }
   }
 

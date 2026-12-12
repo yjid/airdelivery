@@ -14,7 +14,7 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeStructuredData) }}
       />
-      <main className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
+      <main className="relative flex min-h-[calc(100svh-3.5rem)] flex-1 items-center justify-center overflow-hidden md:min-h-0">
         <Workspace />
       </main>
     </>

@@ -519,7 +519,12 @@ export default function Workspace() {
         onDragLeave={onDragLeave}
         onDrop={onDrop}
       >
-        <div key={phase} className="workspace-phase h-full w-full">
+        <div
+          key={phase}
+          className={`workspace-phase h-full w-full ${
+            phase === 'lobby' && (localError || error || status === 'closed') ? 'pt-28 sm:pt-0' : ''
+          }`}
+        >
           {phase === 'lobby' && (
             <LobbyView
               code={roomCode}
@@ -592,14 +597,16 @@ export default function Workspace() {
           (phase === 'lobby' ? (
             <div
               role="alert"
-              className="absolute top-4 left-1/2 z-20 flex max-w-[90vw] -translate-x-1/2 items-center gap-3 rounded-full bg-red-500/10 px-4 py-2 text-sm text-red-600 backdrop-blur sm:top-6 dark:text-red-300"
+              className="absolute top-3 left-1/2 z-20 flex w-[min(90vw,32rem)] -translate-x-1/2 flex-col items-start gap-2 rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-600 backdrop-blur sm:top-6 sm:w-auto sm:max-w-[min(90vw,32rem)] sm:flex-row sm:items-center sm:gap-3 sm:rounded-full sm:py-2 dark:text-red-300"
             >
-              <span>{localError || error || 'The drop has closed.'}</span>
+              <span className="w-full min-w-0 break-words leading-snug">
+                {localError || error || 'The drop has closed.'}
+              </span>
               <button
                 type="button"
                 onClick={() => void startNewDrop()}
                 disabled={busy}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-red-500/10 px-3 py-1 font-medium transition hover:bg-red-500/20 disabled:opacity-50"
+                className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-red-500/10 px-3 py-1 font-medium transition hover:bg-red-500/20 disabled:opacity-50 sm:min-h-0 sm:w-auto"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Start a new drop
@@ -608,7 +615,7 @@ export default function Workspace() {
           ) : (
             <p
               role="alert"
-              className="absolute top-4 left-1/2 z-20 max-w-[90vw] -translate-x-1/2 rounded-full bg-red-500/10 px-4 py-2 text-sm text-red-600 backdrop-blur sm:top-6 dark:text-red-300"
+              className="absolute top-3 left-1/2 z-20 w-[min(90vw,32rem)] -translate-x-1/2 break-words rounded-2xl bg-red-500/10 px-4 py-3 text-sm leading-snug text-red-600 backdrop-blur sm:top-6 sm:w-auto sm:max-w-[min(90vw,32rem)] sm:rounded-full sm:py-2 dark:text-red-300"
             >
               {localError || error || 'The drop has closed.'}
             </p>
