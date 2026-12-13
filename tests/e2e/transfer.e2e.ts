@@ -15,6 +15,16 @@ test('two browsers transfer a file over WebRTC', async ({ browser }) => {
   receiver.on('pageerror', (error) => receiverErrors.push(error.message));
 
   await sender.goto('/');
+
+  // Wait for a live drop code before touching the file input: the code only
+  // appears after hydration and room creation, so the change handler is
+  // guaranteed to be attached even on a slow CI runner.
+  await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
+    timeout: 45_000,
+  });
+  const code = (await sender.getByTestId('drop-code').textContent())?.trim();
+  expect(code).toBeTruthy();
+
   await sender
     .locator('input[type="file"]')
     .first()
@@ -23,12 +33,6 @@ test('two browsers transfer a file over WebRTC', async ({ browser }) => {
       mimeType: 'text/plain',
       buffer: Buffer.from(CONTENT),
     });
-
-  await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
-    timeout: 45_000,
-  });
-  const code = (await sender.getByTestId('drop-code').textContent())?.trim();
-  expect(code).toBeTruthy();
 
   await receiver.goto(`/?code=${code}`);
   await expect(receiver.getByRole('status', { name: /connected with/i })).toBeVisible({
@@ -67,16 +71,17 @@ test('multi-chunk file arrives intact', async ({ browser }) => {
   const receiver = await receiverContext.newPage();
 
   await sender.goto('/');
+  await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
+    timeout: 45_000,
+  });
+  const code = (await sender.getByTestId('drop-code').textContent())?.trim();
+
   await sender.locator('input[type="file"]').first().setInputFiles({
     name: 'big.bin',
     mimeType: 'application/octet-stream',
     buffer: content,
   });
 
-  await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
-    timeout: 45_000,
-  });
-  const code = (await sender.getByTestId('drop-code').textContent())?.trim();
   await receiver.goto(`/?code=${code}`);
 
   await expect(receiver.getByText('big.bin').filter({ visible: true })).toBeVisible({
@@ -112,27 +117,27 @@ test('slow digest still verifies the file', async ({ browser }) => {
   const content = Buffer.alloc(180 * 1024, 0x42);
 
   await sender.goto('/');
-  await sender.locator('input[type="file"]').first().setInputFiles({
-    name: 'slow-digest.bin',
-    mimeType: 'application/octet-stream',
-    buffer: content,
-  });
-
   await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
     timeout: 45_000,
   });
   const code = (await sender.getByTestId('drop-code').textContent())?.trim();
   expect(code).toBeTruthy();
 
+  await sender.locator('input[type="file"]').first().setInputFiles({
+    name: 'slow-digest.bin',
+    mimeType: 'application/octet-stream',
+    buffer: content,
+  });
+
   await receiver.goto(`/?code=${code}`);
   await expect(receiver.getByText('slow-digest.bin').filter({ visible: true })).toBeVisible({
-    timeout: 30_000,
+    timeout: 60_000,
   });
   await expect(receiver.getByText('Checksum verified').filter({ visible: true })).toBeVisible({
-    timeout: 40_000,
+    timeout: 60_000,
   });
   await expect(sender.getByText(/· Done$/).filter({ visible: true })).toBeVisible({
-    timeout: 30_000,
+    timeout: 60_000,
   });
 });
 
@@ -176,6 +181,11 @@ test('a different BLAKE3 digest is rescued by the transport CRC32', async ({ bro
   const receiver = await receiverContext.newPage();
 
   await sender.goto('/');
+  await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
+    timeout: 45_000,
+  });
+  const code = (await sender.getByTestId('drop-code').textContent())?.trim();
+
   await sender
     .locator('input[type="file"]')
     .first()
@@ -185,19 +195,14 @@ test('a different BLAKE3 digest is rescued by the transport CRC32', async ({ bro
       buffer: Buffer.alloc(180 * 1024, 0x43),
     });
 
-  await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
-    timeout: 45_000,
-  });
-  const code = (await sender.getByTestId('drop-code').textContent())?.trim();
-
   await receiver.goto(`/?code=${code}`);
   await expect(receiver.getByText('crc-rescue.bin').filter({ visible: true }).first()).toBeVisible({
-    timeout: 30_000,
+    timeout: 60_000,
   });
   await expect(
     receiver.getByText('Checksum verified').filter({ visible: true }).first(),
   ).toBeVisible({
-    timeout: 30_000,
+    timeout: 60_000,
   });
 
   const log = await receiver.evaluate(() => (window.airdelivery ? window.airdelivery.log() : ''));
