@@ -34,6 +34,13 @@
 
 ### Fixed
 
+- The sender no longer claims a file is sent when it has only been handed to the browser. It waits
+  in a new **Finishing** state for the receiver to write and verify every byte, then shows **Done**.
+  Previously a 12 MB file could read 100% while 8 MB was still crossing a slow link.
+- A receiver that stops getting data after the sender's `done` message is now reported as stalled
+  after a minute instead of spinning forever. The sender is told, so its queue moves on.
+- Verbose receive progress snapshots are actually written to the debug log every two seconds. The
+  per-pump timer was reset on every frame, so a memory receive never logged progress at all.
 - Large transfers no longer fail with a data-channel error. The sender window could grow to
   32 MB on high-latency links, but Chromium and Firefox cap their SCTP send queue at 16 MB and
   `send()` throws once it is full. The window is now clamped to 8 MB, full queues are retried,

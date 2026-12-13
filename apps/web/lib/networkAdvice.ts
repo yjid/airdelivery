@@ -30,8 +30,8 @@ export type SpeedAdviceInput = {
 };
 
 const LARGE_BYTES = 100 * 1024 * 1024;
-const PENDING_STATUSES = new Set(['queued', 'sending', 'receiving', 'paused']);
-const ACTIVE_STATUSES = new Set(['sending', 'receiving']);
+const PENDING_STATUSES = new Set(['queued', 'sending', 'finishing', 'receiving', 'paused']);
+const ACTIVE_STATUSES = new Set(['sending', 'receiving', 'finishing']);
 
 function bytesOf(item: SendTransfer | RecvTransfer): number {
   return item.type === 'send' ? item.file.size : item.size;

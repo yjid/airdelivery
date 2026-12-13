@@ -156,7 +156,8 @@ export default function Workspace() {
   const availablePeers = mergeAvailablePeers(nearbyPeers, onlineRecentDevices);
   const hasTransfers = queue.length > 0 || recvQueue.length > 0;
   const hasActiveTransfer = [...queue, ...recvQueue].some(
-    (item) => item.status === 'sending' || item.status === 'receiving',
+    (item) =>
+      item.status === 'sending' || item.status === 'receiving' || item.status === 'finishing',
   );
   useWakeLock(hasActiveTransfer);
   const speedAdvice = useNetworkAdvice({

@@ -28,6 +28,21 @@ const SEND_RETRY_LIMIT_MS = 30_000;
  * freeze the transfer forever; the send window still throttles the send rate. */
 const REMOTE_PAUSE_LIMIT_MS = 60_000;
 /**
+ * How long the sender waits for the receiver's confirmation. The receiver only
+ * acks after writing and verifying every byte, which on a slow link can be
+ * minutes after the last frame was queued.
+ */
+const RECEIVE_ACK_TIMEOUT_MS = 10 * 60_000;
+/**
+ * Older builds do not advertise confirmation support. Wait this long for a
+ * peer to say it can ack before completing the old way, so a mixed-version
+ * transfer does not appear stuck in "Finishing".
+ */
+const ACK_CAPABILITY_GRACE_MS = 3_000;
+/** A receive that sees no data for this long is treated as a stalled transfer. */
+const RECEIVE_STALL_MS = 60_000;
+const STALL_CHECK_MS = 5_000;
+/**
  * Ask the sender to pause once this many received bytes are waiting for disk
  * writes, then resume when the backlog drains. Without this a slow receiver
  * would buffer the whole file in memory.
@@ -53,6 +68,8 @@ function safeThumbnail(value: unknown): string | undefined {
 export type TransferStatus =
   | 'queued'
   | 'sending'
+  /** Every byte is queued; waiting for the receiver to write and verify them. */
+  | 'finishing'
   | 'paused'
   | 'done'
   | 'error'
@@ -100,6 +117,8 @@ type Meta = {
   receiveSpeedBps: number;
 };
 
+type SendAck = { ok: boolean; error?: string; unconfirmed?: boolean };
+
 type SendControl = {
   paused: boolean;
   canceled: boolean;
@@ -111,6 +130,12 @@ type SendControl = {
   /** Set when the receiver's write queue is full and it asked us to back off. */
   remotePaused?: boolean;
   remoteWaiters: Set<() => void>;
+  /** True once the receiver says it will confirm a completed file. */
+  ackSupported?: boolean;
+  /** Called when a late `ready` arrives after the sender started waiting. */
+  ackStart?: () => void;
+  /** Resolves a pending `done` with the receiver's verdict. */
+  ackResolve?: (ack: SendAck) => void;
 };
 
 type Incoming = {
@@ -127,12 +152,18 @@ type Incoming = {
   queuedBytes: number;
   /** True while we have asked the sender to pause for backpressure. */
   senderPaused: boolean;
+  /** True while the sending device has paused the transfer itself. */
+  paused: boolean;
   writing: boolean;
   expectedHash?: string;
   expectedCrc32?: string;
   doneReceived: boolean;
   finalized: boolean;
   lastProgress: number;
+  /** Last time a data frame arrived, used by the stall watchdog. */
+  lastActivity: number;
+  /** Last time a verbose progress snapshot was written to the log. */
+  lastStats: number;
   error?: string;
 };
 
@@ -264,6 +295,53 @@ async function waitForRemoteResume(control: SendControl, channel: RTCDataChannel
       control.remoteWaiters.add(finish);
     });
   }
+}
+
+/**
+ * Wait for the receiver to confirm it wrote and verified the file.
+ *
+ * The timeout is a safety net only: the sender has queued every byte, but the
+ * receiver may legitimately need a while to drain a slow link and hash a large
+ * file. A closed channel or a cancel resolves the wait immediately.
+ */
+function waitForAck(control: SendControl): Promise<SendAck> {
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const finish = (ack: SendAck) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      control.ackResolve = undefined;
+      control.ackStart = undefined;
+      resolve(ack);
+    };
+
+    const startFullTimeout = () => {
+      if (settled) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        log.warn('No receiver confirmation; marking the send complete anyway');
+        finish({ ok: true, unconfirmed: true });
+      }, RECEIVE_ACK_TIMEOUT_MS);
+    };
+
+    if (control.ackSupported) {
+      startFullTimeout();
+    } else {
+      // No `ready` yet: an older build never sends one. Give the receiver a
+      // moment to advertise support, then complete the way older builds did.
+      timer = setTimeout(() => {
+        log.warn('Peer did not advertise confirmation; completing without an ack');
+        finish({ ok: true, unconfirmed: true });
+      }, ACK_CAPABILITY_GRACE_MS);
+    }
+
+    control.ackStart = startFullTimeout;
+    control.ackResolve = finish;
+    if (control.canceled) finish({ ok: false, error: control.cancelReason ?? 'Canceled' });
+  });
 }
 
 function clickDownload(url: string, filename: string) {
@@ -495,7 +573,7 @@ export function useFileTransfer(
         reader.releaseLock();
       }
 
-      log.info('All bytes queued; waiting for the checksum', {
+      log.info('All bytes queued; hashing to verify', {
         transferId: item.transferId,
         sent: offset,
         expected: item.file.size,
@@ -505,13 +583,42 @@ export function useFileTransfer(
 
       const digest = await digestPromise;
       if (control.canceled) throw new CanceledError();
-      sendControl({
-        type: 'done',
+
+      // `done` only means every byte has been handed to the browser's SCTP
+      // queue — not that it reached the other device. Keep the file in
+      // `finishing` until the receiver confirms it wrote and verified it.
+      if (
+        !sendControl({
+          type: 'done',
+          transferId: item.transferId,
+          hash: digest.hash,
+          crc32: digest.crc32,
+          size: item.file.size,
+        })
+      ) {
+        throw new Error('Connection closed');
+      }
+
+      updateSend(item.transferId, { progress: 100, status: 'finishing' });
+      log.info('Send queued; waiting for the receiver to confirm', {
         transferId: item.transferId,
-        hash: digest.hash,
-        crc32: digest.crc32,
-        size: item.file.size,
+        hash: digest.hash ? 'ok' : 'unavailable',
+        crc32: digest.crc32 ?? 'unavailable',
+        bufferedAmount: channel.bufferedAmount,
       });
+
+      const confirmed = await waitForAck(control);
+      if (control.canceled) throw new CanceledError();
+      if (!confirmed.ok) {
+        throw new Error(confirmed.error ?? 'The receiver rejected the file.');
+      }
+      if (confirmed.unconfirmed) {
+        log.warn('Send completed without receiver confirmation', {
+          transferId: item.transferId,
+          note: 'The other device may be on an older build.',
+        });
+      }
+
       updateSend(item.transferId, { progress: 100, status: 'done', speedBps: 0 });
       log.info('Send complete', {
         transferId: item.transferId,
@@ -692,17 +799,29 @@ export function useFileTransfer(
           }
         }
 
+        const failureMessage = 'Checksum mismatch — the file was corrupted in transit.';
         const failed = verified === false;
         updateRecv(record.transferId, {
           received: record.size,
           progress: 100,
           status: failed ? 'error' : 'done',
-          error: failed ? 'Checksum mismatch — the file was corrupted in transit.' : undefined,
+          error: failed ? failureMessage : undefined,
           verified,
           verifiedBy,
           blobUrl: result.url,
           downloaded: result.downloaded,
           savedToFolder: record.target.kind === 'fs',
+        });
+
+        // Tell the sender the bytes really landed. Without this it would mark
+        // the file as sent as soon as its local SCTP queue accepted the last
+        // frame, which can be megabytes before delivery.
+        sendControl({
+          type: 'ack',
+          transferId: record.transferId,
+          ok: !failed,
+          verified: verified === true,
+          error: failed ? failureMessage : undefined,
         });
 
         if (failed) {
@@ -746,15 +865,22 @@ export function useFileTransfer(
           target: record.target.kind,
           error,
         });
+        const message = error instanceof Error ? error.message : 'Could not finalize file';
+        sendControl({
+          type: 'ack',
+          transferId: record.transferId,
+          ok: false,
+          error: message,
+        });
         updateRecv(record.transferId, {
           status: 'error',
-          error: error instanceof Error ? error.message : 'Could not finalize file',
+          error: message,
         });
       } finally {
         incoming.current.delete(record.streamId);
       }
     },
-    [updateRecv],
+    [sendControl, updateRecv],
   );
 
   const pump = useCallback(
@@ -768,7 +894,6 @@ export function useFileTransfer(
       const batchWrites = target.kind !== 'memory';
       let pending: Uint8Array[] = [];
       let pendingBytes = 0;
-      let lastStats = Date.now();
 
       const bumpProgress = (queued = 0) => {
         const now = Date.now();
@@ -780,6 +905,22 @@ export function useFileTransfer(
           progress: Math.min(99, Math.round((received / record.size) * 100)),
           status: 'receiving',
         });
+
+        // The counter lives on the record, not in this invocation: memory
+        // receives drain and return in milliseconds, so a per-call timer would
+        // never reach the snapshot interval.
+        if (now - record.lastStats > 2000) {
+          record.lastStats = now;
+          log.debug('Receive progress', {
+            transferId: record.transferId,
+            received: record.received,
+            pending: queued,
+            size: record.size,
+            queuedBytes: record.queuedBytes,
+            target: target.kind,
+            senderPaused: record.senderPaused,
+          });
+        }
       };
 
       const releaseBackpressure = () => {
@@ -800,19 +941,6 @@ export function useFileTransfer(
         statsRef.current.receivedWindow += bytes;
         bumpProgress();
         releaseBackpressure();
-
-        const now = Date.now();
-        if (now - lastStats > 2000) {
-          lastStats = now;
-          log.debug('Receive progress', {
-            transferId: record.transferId,
-            received: record.received,
-            size: record.size,
-            queuedBytes: record.queuedBytes,
-            target: target.kind,
-            senderPaused: record.senderPaused,
-          });
-        }
       };
 
       const flush = async () => {
@@ -924,6 +1052,37 @@ export function useFileTransfer(
     [sendControl, updateRecv],
   );
 
+  // The sender's `done` only says every byte was queued. Everything left is
+  // already in the browser's SCTP queue, so no sender-side JavaScript is needed
+  // to drain it — a long silence here means the tail is genuinely stuck. Before
+  // `done`, a quiet sender may just be backgrounded; leave the receive alone so
+  // it can resume.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const now = Date.now();
+
+      for (const record of incoming.current.values()) {
+        if (!record.doneReceived || record.finalized) continue;
+        if (record.senderPaused || record.paused) continue;
+        if (record.received >= record.size) continue;
+        if (now - record.lastActivity <= RECEIVE_STALL_MS) continue;
+
+        log.error('Receive stalled', {
+          transferId: record.transferId,
+          received: record.received,
+          size: record.size,
+          idleMs: now - record.lastActivity,
+        });
+        failIncoming(
+          record.streamId,
+          `No data arrived for ${Math.round(RECEIVE_STALL_MS / 1000)}s — the transfer stalled.`,
+        );
+      }
+    }, STALL_CHECK_MS);
+
+    return () => clearInterval(timer);
+  }, [failIncoming]);
+
   const handleControl = useCallback(
     (message: Record<string, unknown>) => {
       const type = message.type;
@@ -992,12 +1151,19 @@ export function useFileTransfer(
           queue: [],
           queuedBytes: 0,
           senderPaused: false,
+          paused: false,
           writing: false,
           doneReceived: false,
           finalized: false,
           lastProgress: 0,
+          lastActivity: Date.now(),
+          lastStats: Date.now(),
         };
         incoming.current.set(streamId, record);
+
+        // Advertise that this build confirms completed files, so the sender
+        // knows whether to wait for an `ack` or use the old behaviour.
+        sendControl({ type: 'ready', transferId, streamId });
 
         // Data can beat the `init` message (the control and file channels are
         // independent). Queue those early frames immediately and advance the
@@ -1087,6 +1253,52 @@ export function useFileTransfer(
         return;
       }
 
+      if (type === 'ready') {
+        const control = controls.current.get(transferId);
+        if (!control) return;
+        control.ackSupported = true;
+        control.ackStart?.();
+        return;
+      }
+
+      if (type === 'ack') {
+        const control = controls.current.get(transferId);
+        if (!control) return;
+
+        const ok = message.ok !== false;
+        const error =
+          typeof message.error === 'string' && message.error.length <= 300
+            ? message.error
+            : undefined;
+
+        if (control.canceled) {
+          control.ackResolve?.({ ok: false, error: control.cancelReason ?? 'Canceled' });
+          return;
+        }
+
+        if (ok) {
+          log.info('Receiver confirmed the file', {
+            transferId,
+            verified: message.verified === true,
+          });
+          updateSend(transferId, {
+            progress: 100,
+            status: 'done',
+            speedBps: 0,
+            error: undefined,
+          });
+        } else {
+          log.error('Receiver rejected the file', { transferId, error });
+          updateSend(transferId, {
+            status: 'error',
+            error: error ?? 'The receiver rejected the file.',
+          });
+        }
+
+        control.ackResolve?.({ ok, error });
+        return;
+      }
+
       if (type === 'pause') {
         const control = controls.current.get(transferId);
         if (control && !control.remotePaused) {
@@ -1095,6 +1307,9 @@ export function useFileTransfer(
             transferId,
             bufferedAmount: dataRef.current?.bufferedAmount,
           });
+        }
+        for (const record of incoming.current.values()) {
+          if (record.transferId === transferId) record.paused = true;
         }
         updateRecv(transferId, { status: 'paused' });
         return;
@@ -1107,6 +1322,9 @@ export function useFileTransfer(
           for (const wake of control.remoteWaiters) wake();
           control.remoteWaiters.clear();
           log.info('Receiver asked to resume', { transferId });
+        }
+        for (const record of incoming.current.values()) {
+          if (record.transferId === transferId) record.paused = false;
         }
         updateRecv(transferId, { status: 'receiving' });
         return;
@@ -1133,6 +1351,7 @@ export function useFileTransfer(
           control.remotePaused = false;
           for (const wake of control.remoteWaiters) wake();
           control.remoteWaiters.clear();
+          control.ackResolve?.({ ok: false, error: reason ?? 'The receiver canceled the file.' });
         }
         updateSend(
           transferId,
@@ -1158,6 +1377,7 @@ export function useFileTransfer(
           control.remotePaused = false;
           for (const wake of control.remoteWaiters) wake();
           control.remoteWaiters.clear();
+          control.ackResolve?.({ ok: false, error: text });
         }
       }
     },
@@ -1229,6 +1449,7 @@ export function useFileTransfer(
       }
 
       record.expectedOffset += frame.payload.byteLength;
+      record.lastActivity = Date.now();
       record.queue.push(frame.payload);
       record.queuedBytes += frame.payload.byteLength;
 
@@ -1291,11 +1512,14 @@ export function useFileTransfer(
         control.remotePaused = false;
         for (const wake of control.remoteWaiters) wake();
         control.remoteWaiters.clear();
+        // Unblock a sender waiting for a completion ack; `markSendError` maps
+        // the "closed" message back to the paused state.
+        control.ackResolve?.({ ok: false, error: 'Connection closed' });
       }
 
       setQueue((items) =>
         items.map((item) =>
-          item.status === 'sending'
+          item.status === 'sending' || item.status === 'finishing'
             ? { ...item, status: 'paused', error: 'Connection lost — resume when ready.' }
             : item,
         ),
@@ -1424,6 +1648,7 @@ export function useFileTransfer(
         control.remotePaused = false;
         for (const wake of control.remoteWaiters) wake();
         control.remoteWaiters.clear();
+        control.ackResolve?.({ ok: false, error: 'Canceled' });
       }
       log.info('User canceled send', { transferId });
       sendControl({ type: 'cancel', transferId });
@@ -1489,6 +1714,7 @@ export function useFileTransfer(
       control.remotePaused = false;
       for (const wake of control.remoteWaiters) wake();
       control.remoteWaiters.clear();
+      control.ackResolve?.({ ok: false, error: 'Canceled' });
     }
     controls.current.clear();
     for (const record of incoming.current.values()) {

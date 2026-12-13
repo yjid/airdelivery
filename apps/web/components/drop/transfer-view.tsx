@@ -46,6 +46,7 @@ type Meta = {
 const statusLabels: Record<string, string> = {
   queued: 'Queued',
   sending: 'Sending',
+  finishing: 'Finishing',
   paused: 'Paused',
   done: 'Done',
   error: 'Error',
@@ -476,7 +477,9 @@ function TransferTile({
   const canDownload = Boolean(
     receive && done && !autoDownload && receive.blobUrl && !receive.downloaded,
   );
-  const isActivelyTransferring = item.status === 'sending' || item.status === 'receiving';
+  const isActivelyTransferring =
+    item.status === 'sending' || item.status === 'receiving' || item.status === 'finishing';
+  const showPercent = item.status === 'sending' || item.status === 'receiving';
 
   useEffect(() => {
     if (!showDetails) {
@@ -557,7 +560,7 @@ function TransferTile({
             </p>
             <p className="truncate text-xs leading-4 text-zinc-500 dark:text-zinc-400">
               {formatBytes(size)} · {cardStatus}
-              {isActivelyTransferring ? ` · ${Math.round(progress)}%` : ''}
+              {showPercent ? ` · ${Math.round(progress)}%` : ''}
             </p>
             {isActivelyTransferring && (
               <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
@@ -786,9 +789,7 @@ function TransferTile({
           <div className="mt-0.5 flex items-center justify-between gap-1">
             <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400" title={cardStatus}>
               {formatBytes(size)} · {cardStatus}
-              {(item.status === 'sending' || item.status === 'receiving') && (
-                <> · {Math.round(progress)}%</>
-              )}
+              {showPercent && <> · {Math.round(progress)}%</>}
             </p>
             {canDownload && receive?.blobUrl && receive && (
               <RowButton

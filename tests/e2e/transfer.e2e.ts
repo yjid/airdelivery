@@ -42,6 +42,10 @@ test('two browsers transfer a file over WebRTC', async ({ browser }) => {
   await expect(receiver.getByText('Checksum verified').filter({ visible: true })).toBeVisible({
     timeout: 30_000,
   });
+  // The sender only reaches Done once the receiver confirms the file.
+  await expect(sender.getByText(/· Done$/).filter({ visible: true })).toBeVisible({
+    timeout: 30_000,
+  });
 
   const downloadPromise = receiver.waitForEvent('download');
   await receiver.getByTitle('Download').filter({ visible: true }).click();

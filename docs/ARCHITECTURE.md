@@ -81,6 +81,11 @@ Fixed 28-byte little-endian header:
   drains. A slow disk therefore cannot balloon the receiver's memory.
 - BLAKE3 runs in a Web Worker while the file streams; the digest travels in the `done`
   control message and the receiver verifies before showing “Checksum verified”.
+- `done` only means the sender handed every byte to the browser's SCTP queue, so the file stays
+  in **Finishing** until the receiver writes it, verifies it and sends an `ack`. A receiver that
+  never sends `ready` (an older build) is completed the old way after a short grace period.
+- After `done`, a receiver that sees no data frames for 60 seconds fails the transfer and tells
+  the sender, instead of waiting forever for a stuck tail.
 - The sender also sends a CRC32 of the same bytes, computed in plain JavaScript in the same
   pass. If BLAKE3 and CRC32 disagree on one device, the CRC proves the bytes are intact and
   the transfer is shown as `Verified · CRC`; peers on the older SHA-256 build are verified
