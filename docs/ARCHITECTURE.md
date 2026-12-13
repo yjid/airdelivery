@@ -79,17 +79,21 @@ Fixed 28-byte little-endian header:
 - The receiver applies backpressure: when more than 24 MB of frames are waiting for disk
   writes it sends a `pause` control message and asks the sender to resume once the backlog
   drains. A slow disk therefore cannot balloon the receiver's memory.
-- BLAKE3 runs in a Web Worker while the file streams; the digest travels in the `done`
-  control message and the receiver verifies before showing “Checksum verified”.
+- BLAKE3 runs in a Web Worker while the file streams. The sender publishes the digest in a
+  `hash` control message as soon as it is ready (usually before the last byte) and repeats it in
+  `done`; the receiver verifies before showing “Checksum verified”. A receiver that knows the
+  sender will hash waits up to 30 seconds for the digest instead of finalizing as soon as the
+  last byte lands.
 - `done` only means the sender handed every byte to the browser's SCTP queue, so the file stays
   in **Finishing** until the receiver writes it, verifies it and sends an `ack`. A receiver that
   never sends `ready` (an older build) is completed the old way after a short grace period.
 - After `done`, a receiver that sees no data frames for 60 seconds fails the transfer and tells
   the sender, instead of waiting forever for a stuck tail.
-- The sender also sends a CRC32 of the same bytes, computed in plain JavaScript in the same
-  pass. If BLAKE3 and CRC32 disagree on one device, the CRC proves the bytes are intact and
-  the transfer is shown as `Verified · CRC`; peers on the older SHA-256 build are verified
-  against SHA-256 as well.
+- The sender also sends a CRC32 of the same bytes. The receiver does not trust the worker for it:
+  it computes its own CRC32 in plain JavaScript while the bytes are written, so the check survives
+  a hash worker that fails, times out or produces a different BLAKE3 digest on one device. A
+  mismatched BLAKE3 with a matching CRC is shown as `Verified · CRC`; peers on the older SHA-256
+  build are verified against SHA-256 as well.
 - The sender's buffer window scales with the measured RTT (4–8 MB). It is deliberately kept
   below the 16 MB SCTP send-queue cap that Chromium and Firefox enforce.
 - Disk-backed receives batch writes into 4 MB blocks; OPFS writes use a worker with a

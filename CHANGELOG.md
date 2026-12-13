@@ -34,6 +34,15 @@
 
 ### Fixed
 
+- A receiver no longer finalizes a file two seconds after the last byte. Hashing runs in a worker and
+  can finish well after a quick transfer, so the receiver used to ack "done" before the sender's
+  digest arrived, leaving the file unverified while the sender showed **Done**. The sender now
+  publishes its digest as soon as it is ready, and the receiver waits for it (up to 30 seconds).
+- The receive-side CRC32 is now computed in plain JavaScript while the bytes are written, instead
+  of being taken from the hash worker. A device whose BLAKE3 digest disagrees with the sender's (or
+  whose hash worker fails) now verifies an intact file as `Verified · CRC` instead of reporting
+  `Checksum mismatch`. A hash that never answers also falls back to the main thread after 30
+  seconds, so a transfer cannot hang in **Finishing**.
 - The sender no longer claims a file is sent when it has only been handed to the browser. It waits
   in a new **Finishing** state for the receiver to write and verify every byte, then shows **Done**.
   Previously a 12 MB file could read 100% while 8 MB was still crossing a slow link.

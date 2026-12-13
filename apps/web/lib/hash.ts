@@ -23,6 +23,12 @@ let worker: Worker | null = null;
 let workerUnavailable = false;
 let nextId = 1;
 const pending = new Map<number, Pending>();
+/**
+ * A worker that never answers (misconfigured side, blocked chunk, very slow
+ * cold start) must not wedge a transfer. After this long the request falls
+ * back to the main thread instead of the promise never settling.
+ */
+const HASH_TIMEOUT_MS = 30_000;
 
 function getWorker(): Worker | null {
   if (workerUnavailable || typeof Worker === 'undefined') return null;
@@ -77,9 +83,10 @@ async function digestOnMainThread(blob: Blob, algorithm: HashAlgorithm): Promise
 }
 
 /**
- * Hashes a Blob in a Worker, never on the main thread unless workers are
- * unavailable. Returns an empty object on failure so a transfer can still
- * complete (shown as "unverified" instead of silently claiming integrity).
+ * Hashes a Blob in a Worker, falling back to the main thread when workers are
+ * unavailable, fail or do not answer in time. Returns an empty object on
+ * failure so a transfer can still complete (shown as "unverified" instead of
+ * silently claiming integrity).
  *
  * BLAKE3 is the default; SHA-256 is only used to verify transfers from peers
  * that still run an older build of the app.
@@ -90,26 +97,45 @@ export async function hashBlob(
 ): Promise<BlobDigest> {
   const active = getWorker();
 
-  if (!active) {
-    try {
-      return await digestOnMainThread(blob, algorithm);
-    } catch {
-      return {};
-    }
-  }
+  if (active) {
+    const result = await new Promise<BlobDigest | null>((resolve) => {
+      const id = nextId++;
+      const finish = (digest: BlobDigest | null) => {
+        clearTimeout(timer);
+        pending.delete(id);
+        resolve(digest);
+      };
+      const timer = setTimeout(() => {
+        // Abandon the worker: terminate it so a later call can start clean,
+        // then hash on the main thread so the transfer can still finish.
+        workerUnavailable = true;
+        worker?.terminate();
+        worker = null;
+        for (const entry of pending.values()) entry.reject(new Error('Hash worker timed out'));
+        pending.clear();
+        resolve(null);
+      }, HASH_TIMEOUT_MS);
 
-  return new Promise<BlobDigest>((resolve) => {
-    const id = nextId++;
-    pending.set(id, {
-      resolve: (digest) => resolve(digest),
-      reject: () => resolve({}),
+      pending.set(id, {
+        resolve: (digest) => finish(digest),
+        reject: () => finish(null),
+      });
+
+      try {
+        active.postMessage({ id, blob, algorithm });
+      } catch {
+        finish(null);
+      }
     });
 
-    try {
-      active.postMessage({ id, blob, algorithm });
-    } catch {
-      pending.delete(id);
-      resolve({});
-    }
-  });
+    if (result) return result;
+  }
+
+  // Main-thread fallback: also used when the worker is unavailable, fails or
+  // times out. It still computes the CRC32, so verification keeps working.
+  try {
+    return await digestOnMainThread(blob, algorithm);
+  } catch {
+    return {};
+  }
 }

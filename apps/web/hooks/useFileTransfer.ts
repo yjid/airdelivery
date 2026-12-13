@@ -6,6 +6,7 @@ import { baseName, displayName, sanitizeRelativePath } from '@airdelivery/protoc
 import { flattenFileList } from '@/utils/flattenFilelist';
 import { generateThumbnail } from '@/lib/generateThumbnail';
 import { hashBlob } from '@/lib/hash';
+import { CRC32_INITIAL, crc32Hex, crc32Update } from '@/lib/crc32';
 import { logger } from '@/lib/debug';
 import {
   MEMORY_LIMIT,
@@ -42,6 +43,12 @@ const ACK_CAPABILITY_GRACE_MS = 3_000;
 /** A receive that sees no data for this long is treated as a stalled transfer. */
 const RECEIVE_STALL_MS = 60_000;
 const STALL_CHECK_MS = 5_000;
+/**
+ * How long a completed receive waits for the sender's digest. The sender hashes
+ * in a worker that can start slowly, and an intact file must not be finalized
+ * as "unverified" (or rejected) just because the digest is a few seconds late.
+ */
+const RECEIVE_DIGEST_TIMEOUT_MS = 30_000;
 /**
  * Ask the sender to pause once this many received bytes are waiting for disk
  * writes, then resume when the backlog drains. Without this a slow receiver
@@ -157,6 +164,16 @@ type Incoming = {
   writing: boolean;
   expectedHash?: string;
   expectedCrc32?: string;
+  /** True when the sender said it will deliver BLAKE3/CRC32 digests. */
+  expectsDigest: boolean;
+  /**
+   * CRC32 of the bytes written to the target, computed here in plain JS while
+   * they arrive. It never depends on the hash worker, so a BLAKE3 difference
+   * between devices can always be cross-checked.
+   */
+  crc32State: number;
+  /** When the last byte landed; bounds the wait for the sender's digest. */
+  completedAt: number;
   doneReceived: boolean;
   finalized: boolean;
   lastProgress: number;
@@ -384,6 +401,10 @@ export function useFileTransfer(
 
   const controls = useRef<Map<string, SendControl>>(new Map());
   const incoming = useRef<Map<number, Incoming>>(new Map());
+  /** Digests that raced ahead of the file header on the control channel. */
+  const earlyDigests = useRef<Map<string, { hash?: string; crc32?: string; done?: boolean }>>(
+    new Map(),
+  );
   const orphanFrames = useRef<Map<number, Uint8Array[]>>(new Map());
   const orphanBytes = useRef<Map<number, number>>(new Map());
   const orphanOverflow = useRef<Set<number>>(new Set());
@@ -458,6 +479,20 @@ export function useFileTransfer(
       let chunkSize = maxPayloadSize(advertised);
       const digestPromise = hashBlob(item.file);
 
+      // Publish the digest as soon as it is ready. Hashing in a worker can take
+      // longer than a small transfer, and a digest that only arrives with
+      // `done` (after the last byte) would reach the receiver late.
+      void digestPromise.then((digest) => {
+        if (!digest.hash && !digest.crc32) return;
+        sendControl({
+          type: 'hash',
+          transferId: item.transferId,
+          hash: digest.hash,
+          crc32: digest.crc32,
+          size: item.file.size,
+        });
+      });
+
       log.info('Send start', {
         transferId: item.transferId,
         name: item.name,
@@ -475,6 +510,9 @@ export function useFileTransfer(
         name: item.name,
         size: item.file.size,
         thumbnail: item.thumbnail,
+        // Tells a current receiver to expect a digest, so it waits for
+        // verification instead of finalizing as soon as the last byte lands.
+        hashing: true,
       });
 
       let offset = 0;
@@ -753,21 +791,21 @@ export function useFileTransfer(
         let verified: boolean | undefined;
         let verifiedBy: RecvTransfer['verifiedBy'];
 
-        // The bytes are assembled; now confirm they match what the sender
-        // hashed. BLAKE3 is preferred, but the CRC32 (computed in plain JS in
-        // the same pass) and, for older peers, SHA-256 are used so a digest
-        // implementation difference cannot turn an intact file into an error.
+        // The CRC32 is computed in plain JS while the bytes are written, so it
+        // is always available and never depends on the hash worker. BLAKE3 is
+        // still preferred, but a digest that differs between two devices (or a
+        // worker that fails) can no longer turn an intact file into an error.
+        const actualCrc32 = crc32Hex(record.crc32State);
+        const source = result.source;
         let actualHash: string | undefined;
-        let actualCrc32: string | undefined;
 
-        if (record.expectedHash && result.source) {
-          const digest = await hashBlob(result.source);
+        if (record.expectedHash && source) {
+          const digest = await hashBlob(source);
           actualHash = digest.hash;
-          actualCrc32 = digest.crc32;
+        }
 
-          if (!actualHash) {
-            verified = undefined;
-          } else if (actualHash === record.expectedHash) {
+        if (record.expectedHash && actualHash) {
+          if (actualHash === record.expectedHash) {
             verified = true;
             verifiedBy = 'blake3';
           } else if (record.expectedCrc32 && actualCrc32 === record.expectedCrc32) {
@@ -784,7 +822,7 @@ export function useFileTransfer(
           } else if (!record.expectedCrc32) {
             // Peers from before the CRC32 cross-check may still be using the
             // legacy SHA-256 digest.
-            const legacy = await hashBlob(result.source, 'sha256');
+            const legacy = source ? await hashBlob(source, 'sha256') : {};
             if (legacy.hash && legacy.hash === record.expectedHash) {
               verified = true;
               verifiedBy = 'sha256';
@@ -797,6 +835,19 @@ export function useFileTransfer(
           } else {
             verified = false;
           }
+        } else if (record.expectedCrc32) {
+          // No BLAKE3 from either side (the worker failed or the sender could
+          // not hash), but the transport CRC32 still proves the bytes landed.
+          verified = actualCrc32 === record.expectedCrc32;
+          if (verified) {
+            verifiedBy = 'crc32';
+            log.warn('Verified with the transport CRC32 only', {
+              transferId: record.transferId,
+              hash: record.expectedHash ? 'unavailable' : 'missing',
+            });
+          }
+        } else {
+          verified = undefined;
         }
 
         const failureMessage = 'Checksum mismatch — the file was corrupted in transit.';
@@ -936,6 +987,10 @@ export function useFileTransfer(
 
       const commit = async (chunk: Uint8Array, bytes: number) => {
         await target.writer.write(chunk);
+        // Track the CRC here, on the main thread, as the bytes are committed.
+        // This is the only integrity check that cannot be affected by a broken
+        // or stale hash worker.
+        record.crc32State = crc32Update(record.crc32State, chunk);
         record.received += bytes;
         statsRef.current.received += bytes;
         statsRef.current.receivedWindow += bytes;
@@ -1009,20 +1064,16 @@ export function useFileTransfer(
       }
 
       if (record.received >= record.size) {
-        if (record.doneReceived) {
+        record.completedAt = record.completedAt || Date.now();
+        if (record.doneReceived || record.expectedHash || !record.expectsDigest) {
           await finalizeIncoming(record);
         } else {
-          log.debug('All bytes written; waiting briefly for the done message', {
+          // Hashing runs in a worker and can finish well after the last byte.
+          // Hold the file open for the digest instead of finalizing unverified
+          // (or rejecting it) — the watchdog below bounds the wait.
+          log.debug('All bytes written; waiting for the sender digest', {
             transferId: record.transferId,
           });
-          setTimeout(() => {
-            if (!record.finalized && record.received >= record.size) {
-              log.warn('done message never arrived; finalizing anyway', {
-                transferId: record.transferId,
-              });
-              void finalizeIncoming(record);
-            }
-          }, 2000);
         }
       }
     },
@@ -1062,9 +1113,25 @@ export function useFileTransfer(
       const now = Date.now();
 
       for (const record of incoming.current.values()) {
-        if (!record.doneReceived || record.finalized) continue;
+        if (record.finalized) continue;
+
+        if (record.received >= record.size) {
+          // Complete, but the sender's digest has not shown up. Finalize
+          // unverified once the wait is clearly not a slow hash.
+          if (record.doneReceived || record.expectedHash) continue;
+          if (!record.expectsDigest || !record.completedAt) continue;
+          if (now - record.completedAt <= RECEIVE_DIGEST_TIMEOUT_MS) continue;
+
+          log.warn('Sender digest never arrived; finalizing unverified', {
+            transferId: record.transferId,
+            waitedMs: now - record.completedAt,
+          });
+          void finalizeIncoming(record);
+          continue;
+        }
+
+        if (!record.doneReceived) continue;
         if (record.senderPaused || record.paused) continue;
-        if (record.received >= record.size) continue;
         if (now - record.lastActivity <= RECEIVE_STALL_MS) continue;
 
         log.error('Receive stalled', {
@@ -1081,7 +1148,7 @@ export function useFileTransfer(
     }, STALL_CHECK_MS);
 
     return () => clearInterval(timer);
-  }, [failIncoming]);
+  }, [failIncoming, finalizeIncoming]);
 
   const handleControl = useCallback(
     (message: Record<string, unknown>) => {
@@ -1109,6 +1176,7 @@ export function useFileTransfer(
           name: directoryPath,
           size,
           hasThumbnail: typeof message.thumbnail === 'string',
+          expectsDigest: message.hashing === true,
         });
 
         if (orphanOverflow.current.has(streamId)) {
@@ -1153,6 +1221,9 @@ export function useFileTransfer(
           senderPaused: false,
           paused: false,
           writing: false,
+          expectsDigest: message.hashing === true,
+          crc32State: CRC32_INITIAL,
+          completedAt: 0,
           doneReceived: false,
           finalized: false,
           lastProgress: 0,
@@ -1160,6 +1231,22 @@ export function useFileTransfer(
           lastStats: Date.now(),
         };
         incoming.current.set(streamId, record);
+
+        // The sender may publish its digest before the header reaches us (the
+        // control and file channels are independent). Apply it so the file is
+        // still verified.
+        const earlyDigest = earlyDigests.current.get(transferId);
+        if (earlyDigest) {
+          if (earlyDigest.hash) record.expectedHash = earlyDigest.hash;
+          if (earlyDigest.crc32) record.expectedCrc32 = earlyDigest.crc32;
+          if (earlyDigest.done) record.doneReceived = true;
+          earlyDigests.current.delete(transferId);
+          log.debug('Applied digest that arrived before the file header', {
+            transferId,
+            hash: earlyDigest.hash ? 'present' : 'missing',
+            crc32: earlyDigest.crc32 ?? 'missing',
+          });
+        }
 
         // Advertise that this build confirms completed files, so the sender
         // knows whether to wait for an `ack` or use the old behaviour.
@@ -1235,8 +1322,10 @@ export function useFileTransfer(
       if (type === 'done' || type === 'hash') {
         const hash = typeof message.hash === 'string' ? message.hash : undefined;
         const crc32 = typeof message.crc32 === 'string' ? message.crc32 : undefined;
+        let matched = false;
         for (const record of incoming.current.values()) {
           if (record.transferId !== transferId) continue;
+          matched = true;
           if (hash) record.expectedHash = hash;
           if (crc32) record.expectedCrc32 = crc32;
           if (type === 'done') record.doneReceived = true;
@@ -1249,6 +1338,25 @@ export function useFileTransfer(
             size: record.size,
           });
           if (record.received >= record.size) void finalizeIncoming(record);
+        }
+
+        if (!matched) {
+          // The digest can overtake the `init` header because control and file
+          // messages share no ordering. Hold it until the header arrives.
+          const held = earlyDigests.current.get(transferId) ?? {};
+          if (hash) held.hash = hash;
+          if (crc32) held.crc32 = crc32;
+          if (type === 'done') held.done = true;
+          if (earlyDigests.current.size >= 32 && !earlyDigests.current.has(transferId)) {
+            earlyDigests.current.clear();
+          }
+          earlyDigests.current.set(transferId, held);
+          log.debug('Digest arrived before the file header', {
+            transferId,
+            type,
+            hash: hash ? 'present' : 'missing',
+            crc32: crc32 ?? 'missing',
+          });
         }
         return;
       }
@@ -1721,6 +1829,7 @@ export function useFileTransfer(
       void record.target?.abort().catch(() => undefined);
     }
     incoming.current.clear();
+    earlyDigests.current.clear();
     orphanFrames.current.clear();
     orphanBytes.current.clear();
     orphanOverflow.current.clear();

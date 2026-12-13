@@ -95,6 +95,116 @@ test('multi-chunk file arrives intact', async ({ browser }) => {
   expect(stat.equals(content)).toBe(true);
 });
 
+test('slow digest still verifies the file', async ({ browser }) => {
+  const senderContext = await browser.newContext();
+  const receiverContext = await browser.newContext();
+
+  // Load the sender's hash worker slowly so its digest arrives a few seconds
+  // after the last byte. The receiver must wait for it instead of finalizing
+  // unverified (or rejecting the file) the moment the bytes are in.
+  await senderContext.route(/turbopack-worker|hash\.worker/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 4_000));
+    await route.continue();
+  });
+
+  const sender = await senderContext.newPage();
+  const receiver = await receiverContext.newPage();
+  const content = Buffer.alloc(180 * 1024, 0x42);
+
+  await sender.goto('/');
+  await sender.locator('input[type="file"]').first().setInputFiles({
+    name: 'slow-digest.bin',
+    mimeType: 'application/octet-stream',
+    buffer: content,
+  });
+
+  await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
+    timeout: 20_000,
+  });
+  const code = (await sender.getByTestId('drop-code').textContent())?.trim();
+  expect(code).toBeTruthy();
+
+  await receiver.goto(`/?code=${code}`);
+  await expect(receiver.getByText('slow-digest.bin').filter({ visible: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(receiver.getByText('Checksum verified').filter({ visible: true })).toBeVisible({
+    timeout: 40_000,
+  });
+  await expect(sender.getByText(/· Done$/).filter({ visible: true })).toBeVisible({
+    timeout: 30_000,
+  });
+});
+
+test('a different BLAKE3 digest is rescued by the transport CRC32', async ({ browser }) => {
+  const senderContext = await browser.newContext();
+  const receiverContext = await browser.newContext();
+
+  // Simulate a device whose BLAKE3 implementation disagrees with the sender's
+  // and whose hash worker returns no CRC32 (exactly the false "checksum
+  // mismatch" report). The receiver computes its own CRC32 while writing, so
+  // the intact bytes must still verify.
+  await receiverContext.addInitScript(() => {
+    const Native = window.Worker;
+    window.Worker = class extends Native {
+      isHashWorker = false;
+      constructor(url, options) {
+        super(url, options);
+        this.isHashWorker = /turbopack-worker/.test(String(url));
+      }
+      set onmessage(handler) {
+        if (!this.isHashWorker) {
+          super.onmessage = handler;
+          return;
+        }
+        super.onmessage = (event) => {
+          const data = event.data;
+          if (data && typeof data === 'object' && data.hash) {
+            data.hash = '0'.repeat(64);
+            delete data.crc32;
+          }
+          handler(event);
+        };
+      }
+      get onmessage() {
+        return super.onmessage;
+      }
+    };
+  });
+
+  const sender = await senderContext.newPage();
+  const receiver = await receiverContext.newPage();
+
+  await sender.goto('/');
+  await sender
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: 'crc-rescue.bin',
+      mimeType: 'application/octet-stream',
+      buffer: Buffer.alloc(180 * 1024, 0x43),
+    });
+
+  await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
+    timeout: 20_000,
+  });
+  const code = (await sender.getByTestId('drop-code').textContent())?.trim();
+
+  await receiver.goto(`/?code=${code}`);
+  await expect(receiver.getByText('crc-rescue.bin').filter({ visible: true }).first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(
+    receiver.getByText('Checksum verified').filter({ visible: true }).first(),
+  ).toBeVisible({
+    timeout: 30_000,
+  });
+
+  const log = await receiver.evaluate(() => (window.airdelivery ? window.airdelivery.log() : ''));
+  expect(log).toContain('BLAKE3 differed but CRC32 matched');
+  expect(log).toContain('"verifiedBy":"crc32"');
+});
+
 test('debug log is opt-in from the Nerd? panel and stays enabled', async ({ browser }) => {
   const senderContext = await browser.newContext();
   const receiverContext = await browser.newContext();
