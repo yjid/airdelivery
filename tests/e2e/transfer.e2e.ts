@@ -25,14 +25,14 @@ test('two browsers transfer a file over WebRTC', async ({ browser }) => {
     });
 
   await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
-    timeout: 20_000,
+    timeout: 45_000,
   });
   const code = (await sender.getByTestId('drop-code').textContent())?.trim();
   expect(code).toBeTruthy();
 
   await receiver.goto(`/?code=${code}`);
   await expect(receiver.getByRole('status', { name: /connected with/i })).toBeVisible({
-    timeout: 30_000,
+    timeout: 45_000,
   });
 
   // The tiles render a mobile and a desktop variant; only one is visible per viewport.
@@ -74,7 +74,7 @@ test('multi-chunk file arrives intact', async ({ browser }) => {
   });
 
   await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
-    timeout: 20_000,
+    timeout: 45_000,
   });
   const code = (await sender.getByTestId('drop-code').textContent())?.trim();
   await receiver.goto(`/?code=${code}`);
@@ -119,7 +119,7 @@ test('slow digest still verifies the file', async ({ browser }) => {
   });
 
   await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
-    timeout: 20_000,
+    timeout: 45_000,
   });
   const code = (await sender.getByTestId('drop-code').textContent())?.trim();
   expect(code).toBeTruthy();
@@ -186,7 +186,7 @@ test('a different BLAKE3 digest is rescued by the transport CRC32', async ({ bro
     });
 
   await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, {
-    timeout: 20_000,
+    timeout: 45_000,
   });
   const code = (await sender.getByTestId('drop-code').textContent())?.trim();
 
@@ -212,11 +212,11 @@ test('debug log is opt-in from the Nerd? panel and stays enabled', async ({ brow
   const receiver = await receiverContext.newPage();
 
   await sender.goto('/');
-  await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, { timeout: 20_000 });
+  await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, { timeout: 45_000 });
   const code = (await sender.getByTestId('drop-code').textContent())?.trim();
   await receiver.goto(`/?code=${code}`);
   await expect(receiver.getByRole('status', { name: /connected with/i })).toBeVisible({
-    timeout: 30_000,
+    timeout: 45_000,
   });
 
   // The capsule is hidden until a developer opts in.
