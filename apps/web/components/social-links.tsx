@@ -43,7 +43,7 @@ export function BuyMeACoffeeButton({
   );
 }
 
-function XLogo({ className }: { className?: string }) {
+export function XLogo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
       <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
@@ -149,6 +149,42 @@ export function XFollowButton({
         </span>
       </span>
       <XLogo className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
+    </a>
+  );
+}
+
+/** The primary follow call to action under the dropzone. */
+export function XFollowBanner({ className = '' }: { className?: string }) {
+  return (
+    <a
+      href={X_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Follow @imgochi on X"
+      aria-label="Follow @imgochi on X — it's free"
+      className={`group flex w-full max-w-[680px] items-center gap-3 rounded-2xl border border-black/[0.06] bg-black/[0.03] px-4 py-3 text-left transition hover:border-cobalt/30 hover:bg-cobalt/[0.04] dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:border-cobalt/40 dark:hover:bg-cobalt/[0.08] ${className}`}
+    >
+      <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full ring-1 ring-black/10 dark:ring-white/15">
+        <Image
+          src="/icons/yash.jpg"
+          alt=""
+          width={40}
+          height={40}
+          className="h-full w-full object-cover"
+        />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col leading-tight">
+        <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+          Follow <span className="text-cobalt">@imgochi</span> on X
+        </span>
+        <span className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+          New projects, updates, and what I&apos;m building next.
+        </span>
+      </span>
+      <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-zinc-950 px-3.5 text-sm font-medium text-white transition group-hover:bg-cobalt dark:bg-white dark:text-zinc-950 dark:group-hover:bg-cobalt dark:group-hover:text-white">
+        <XLogo className="h-3.5 w-3.5" />
+        Follow
+      </span>
     </a>
   );
 }

@@ -36,6 +36,8 @@ import TransferView from '@/components/drop/transfer-view';
 import SpeedTip from '@/components/drop/speed-tip';
 import StyledQR from '@/components/drop/styled-qr';
 import DebugPanel from '@/components/debug/debug-panel';
+import FollowGate from '@/components/follow-gate';
+import { hasFollowedOnX, markFollowedOnX } from '@/lib/follow-gate';
 import { installDebugCapture } from '@/lib/debug';
 
 type IncomingFastConnect = {
@@ -106,6 +108,7 @@ export default function Workspace() {
   const [recentVisible, setRecentVisible] = useState(true);
   const [visibilityLoaded, setVisibilityLoaded] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [followGateOpen, setFollowGateOpen] = useState(false);
   const [incomingFastConnects, setIncomingFastConnects] = useState<IncomingFastConnect[]>([]);
   const [outgoingFastConnects, setOutgoingFastConnects] = useState<
     Record<string, { name: string }>
@@ -124,6 +127,7 @@ export default function Workspace() {
   const presenceOperationsRef = useRef<Promise<unknown>>(Promise.resolve());
   const acceptingFastConnectRef = useRef(false);
   const remoteRef = useRef<string | undefined>(undefined);
+  const pendingShareRef = useRef<{ run: () => void; resume: boolean } | null>(null);
 
   const removeOutgoingFastConnect = useCallback((sessionId: string) => {
     const timer = outgoingTimersRef.current.get(sessionId);
@@ -424,6 +428,31 @@ export default function Workspace() {
     };
   }, [client, removeOutgoingFastConnect, toast]);
 
+  /**
+   * Sending is the one action behind the follow gate. The click on the X link
+   * is the condition: we cannot verify a follow without X authorisation.
+   */
+  const requestShare = useCallback((action: () => void, resume = true) => {
+    if (hasFollowedOnX()) {
+      action();
+      return;
+    }
+    pendingShareRef.current = { run: action, resume };
+    setFollowGateOpen(true);
+  }, []);
+
+  const onFollowConfirmed = useCallback(() => {
+    markFollowedOnX();
+    setFollowGateOpen(false);
+    const pending = pendingShareRef.current;
+    pendingShareRef.current = null;
+    if (pending?.resume) {
+      pending.run();
+    } else {
+      toast('Follow @imgochi on X, then come back and send.', 'success');
+    }
+  }, [toast]);
+
   const startWithFiles = useCallback(
     async (files: FileList | File[]) => {
       const list = Array.from(files);
@@ -456,13 +485,13 @@ export default function Workspace() {
       const files = Array.from(event.clipboardData?.files ?? []);
       if (files.length === 0) return;
       event.preventDefault();
-      void startWithFilesRef.current(files);
+      requestShare(() => void startWithFilesRef.current(files));
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, []);
+  }, [requestShare]);
 
-  const onDrop = async (event: DragEvent<HTMLDivElement>) => {
+  const onDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setDragging(false);
 
@@ -474,7 +503,7 @@ export default function Workspace() {
       if (file) files.push(file);
     }
     if (files.length === 0) files.push(...Array.from(event.dataTransfer.files));
-    await startWithFiles(files);
+    requestShare(() => void startWithFiles(files));
   };
 
   const onInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -707,8 +736,8 @@ export default function Workspace() {
               setJoinOpen={setJoinOpen}
               joinCode={codeInput}
               setJoinCode={(value) => setCodeInput(normalizeRoomCode(value).slice(0, 4))}
-              onPickFiles={() => fileInput.current?.click()}
-              onPickFolder={() => folderInput.current?.click()}
+              onPickFiles={() => requestShare(() => fileInput.current?.click(), false)}
+              onPickFolder={() => requestShare(() => folderInput.current?.click(), false)}
               onJoin={() => void join()}
               onCopyCode={() => void copy(roomCode, 'Code')}
               onShare={() => void share()}
@@ -728,8 +757,8 @@ export default function Workspace() {
               connection={connection}
               permission={localNetworkPermission}
               dragging={dragging}
-              onPickFiles={() => fileInput.current?.click()}
-              onPickFolder={() => folderInput.current?.click()}
+              onPickFiles={() => requestShare(() => fileInput.current?.click(), false)}
+              onPickFolder={() => requestShare(() => folderInput.current?.click(), false)}
               onLeave={leave}
             />
           )}
@@ -745,8 +774,8 @@ export default function Workspace() {
               dragging={dragging}
               autoDownload={autoDownload}
               setAutoDownload={setAutoDownload}
-              onPickFiles={() => fileInput.current?.click()}
-              onPickFolder={() => folderInput.current?.click()}
+              onPickFiles={() => requestShare(() => fileInput.current?.click(), false)}
+              onPickFolder={() => requestShare(() => folderInput.current?.click(), false)}
               onPause={pauseTransfer}
               onResume={resumeTransfer}
               onCancel={cancelTransfer}
@@ -875,6 +904,8 @@ export default function Workspace() {
             </div>,
             document.body,
           )}
+
+        <FollowGate open={followGateOpen} onFollow={onFollowConfirmed} />
 
         <DebugPanel />
       </div>

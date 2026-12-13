@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import {
-  ArrowUpRight,
   ClipboardPaste,
   Copy,
   FolderOpen,
@@ -12,12 +11,10 @@ import {
   Radar,
   Settings2,
   Share2,
-  Star,
   Upload,
 } from 'lucide-react';
 import type { NearbyPeer } from '@airdelivery/protocol';
-import { GITHUB_REPO } from '@/lib/links';
-import { BuyMeACoffeeButton, XFollowButton } from '@/components/social-links';
+import { BuyMeACoffeeButton, XFollowBanner } from '@/components/social-links';
 
 export default function LobbyView({
   code,
@@ -388,30 +385,14 @@ export default function LobbyView({
         </p>
       )}
 
-      <a
-        href={GITHUB_REPO}
-        target="_blank"
-        rel="noreferrer"
-        className="group mt-4 inline-flex shrink-0 max-w-full items-center gap-2 text-center text-sm font-medium text-zinc-700 transition hover:text-zinc-950 sm:mt-10 dark:text-zinc-300 dark:hover:text-white"
-      >
-        <Star aria-hidden className="h-4 w-4 shrink-0 fill-amber-400 text-amber-400" />
-        <span className="underline decoration-zinc-300 decoration-dotted underline-offset-4 transition group-hover:decoration-zinc-500 dark:decoration-zinc-600 dark:group-hover:decoration-zinc-400">
-          If this site helps, star it on GitHub
-        </span>
-        <ArrowUpRight
-          aria-hidden
-          className="h-4 w-4 shrink-0 text-zinc-400 transition group-hover:text-zinc-600 dark:text-zinc-500 dark:group-hover:text-zinc-300"
-        />
-        <span className="sr-only">(opens in a new tab)</span>
-      </a>
+      <XFollowBanner className="mt-4 sm:mt-10" />
 
       <div
         role="group"
-        aria-label="Support and follow"
+        aria-label="Support"
         className="mt-auto flex shrink-0 flex-row items-center justify-center gap-3 pt-4 sm:hidden"
       >
         <BuyMeACoffeeButton compact />
-        <XFollowButton compact />
       </div>
     </div>
   );

@@ -8,7 +8,7 @@ import { useWebRTCState } from '@/context/WebRTCContext';
 import { faqs, howToSteps } from '@/lib/faq';
 import { usePathname } from 'next/navigation';
 import TermsModal from './terms';
-import { BuyMeACoffeeButton, XFollowButton } from './social-links';
+import { BuyMeACoffeeButton } from './social-links';
 
 export default function FooterStrip() {
   const [showTerms, setShowTerms] = useState(false);
@@ -223,13 +223,12 @@ export default function FooterStrip() {
         {isHomePage && (
           <div
             role="group"
-            aria-label="Support and follow"
+            aria-label="Support"
             className={`fixed right-4 z-[60] hidden flex-col items-end sm:flex sm:right-8 ${
               compactSupportLinks ? 'bottom-16 gap-2' : 'bottom-10 gap-6'
             }`}
           >
             <BuyMeACoffeeButton compact={compactSupportLinks} />
-            <XFollowButton compact={compactSupportLinks} />
           </div>
         )}
       </footer>
