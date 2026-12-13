@@ -125,32 +125,38 @@ export default function DebugPanel() {
 
   return (
     <>
-      {snapshot.capsule && !snapshot.open && (
-        <div className="fixed bottom-20 left-3 z-[90] print:hidden sm:bottom-[4.5rem]">
-          <button
-            type="button"
-            onClick={openDebugLog}
-            data-testid="debug-log-button"
-            title="Open the in-app debug log"
-            className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-[var(--paper)]/90 px-2.5 py-1.5 text-xs font-medium text-zinc-600 shadow-sm backdrop-blur transition hover:text-zinc-900 dark:border-white/10 dark:bg-zinc-900/90 dark:text-zinc-300 dark:hover:text-white"
-          >
-            <Bug className="h-3.5 w-3.5" aria-hidden />
-            Logs
-            {badge > 0 && (
-              <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
-                  snapshot.errors > 0
-                    ? 'bg-red-500/15 text-red-600 dark:text-red-300'
-                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                }`}
-              >
-                {badge}
-                {snapshot.errors > 0 ? ' err' : ''}
-              </span>
-            )}
-          </button>
-        </div>
-      )}
+      {/* Portalled to the body so the capsule stacks above the footer and stays
+          clickable; the workspace wrapper creates its own z-10 context. */}
+      {snapshot.capsule &&
+        !snapshot.open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed bottom-20 left-3 z-[90] print:hidden sm:bottom-[6.5rem]">
+            <button
+              type="button"
+              onClick={openDebugLog}
+              data-testid="debug-log-button"
+              title="Open the in-app debug log"
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-[var(--paper)]/90 px-2.5 py-1.5 text-xs font-medium text-zinc-600 shadow-sm backdrop-blur transition-colors hover:text-zinc-900 dark:border-white/10 dark:bg-zinc-900/90 dark:text-zinc-300 dark:hover:text-white"
+            >
+              <Bug className="h-3.5 w-3.5" aria-hidden />
+              Logs
+              {badge > 0 && (
+                <span
+                  className={`inline-flex min-w-[2.5rem] justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                    snapshot.errors > 0
+                      ? 'bg-red-500/15 text-red-600 dark:text-red-300'
+                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                  }`}
+                >
+                  {badge}
+                  {snapshot.errors > 0 ? ' err' : ''}
+                </span>
+              )}
+            </button>
+          </div>,
+          document.body,
+        )}
 
       {snapshot.open &&
         typeof document !== 'undefined' &&
