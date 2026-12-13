@@ -67,14 +67,30 @@ Fixed 28-byte little-endian header:
 | 28     | n    | payload                   |
 
 - Payload size is negotiated from `RTCSctpTransport.maxMessageSize`, capped at 256 KB.
-- The sender waits on `bufferedAmountLow`, not on timers.
+  If a browser rejects a frame as too large, the sender halves the payload size and retries,
+  so an over-reported limit cannot strand a transfer.
+- The sender waits on `bufferedAmountLow`, not on timers, and retries a `send()` that hits a
+  full browser queue instead of failing the file.
 - The receiver validates offsets and reassembles by stream ID.
+- The receiver applies backpressure: when more than 24 MB of frames are waiting for disk
+  writes it sends a `pause` control message and asks the sender to resume once the backlog
+  drains. A slow disk therefore cannot balloon the receiver's memory.
 - BLAKE3 runs in a Web Worker while the file streams; the digest travels in the `done`
   control message and the receiver verifies before showing “Checksum verified”.
-- The sender's buffer window scales with the measured RTT (8–32 MB) so long-distance
-  direct links are not capped by a small fixed queue.
+- The sender's buffer window scales with the measured RTT (4–8 MB). It is deliberately kept
+  below the 16 MB SCTP send-queue cap that Chromium and Firefox enforce.
 - Disk-backed receives batch writes into 4 MB blocks; OPFS writes use a worker with a
   synchronous access handle when the browser supports it.
+
+## Diagnostics
+
+`apps/web/lib/debug.ts` keeps a bounded, in-tab ring buffer of transfer, peer, ICE and
+signaling events. It is surfaced through an opt-in **Logs** capsule, enabled once from the
+**Nerd?** connection panel (the choice is persisted in `localStorage`), or shown for a
+single visit with `?debug=1`. Entries stay in the tab — no diagnostics are sent to the
+signaling server. Error-level entries are always captured, so a failed transfer can be
+inspected after the fact; verbose mode adds per-2-second progress snapshots with byte
+offsets, `bufferedAmount` and the receiver's queued bytes.
 
 ## Receive targets
 

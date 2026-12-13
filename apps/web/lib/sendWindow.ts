@@ -1,16 +1,20 @@
-const MIN_SEND_WINDOW = 8 * 1024 * 1024;
-const MAX_SEND_WINDOW = 32 * 1024 * 1024;
-
 /**
- * How many bytes the sender may queue ahead before waiting for the DataChannel
- * to drain. A fixed window caps throughput on high-RTT links, so scale it with
- * the measured round-trip time. The target is roughly 2 Gbps of in-flight data:
+ * Browsers hard-cap their SCTP data-channel send queue at 16 MB (Chromium and
+ * Firefox). `RTCDataChannel.send()` throws `OperationError` as soon as the
+ * queue would exceed that, which used to fail long transfers on high-latency
+ * (relayed) links because the window grew past the cap.
  *
- *   window = RTT × 250 MB/s
+ * Keep the window safely below 16 MB:
  *
- * Locally (RTT < ~32 ms) this stays at the 8 MB floor; a 100 ms direct link
- * gets ~25 MB. The cap keeps memory bounded on very high-latency paths.
+ *   window = clamp(RTT × 250 MB/s, 4 MB, 8 MB)
+ *
+ * 8 MB of in-flight data is 80 MB/s at 100 ms RTT, which is well above any
+ * real link this app runs on. The floor keeps short-RTT LAN transfers from
+ * refilling the pipe too eagerly.
  */
+const MIN_SEND_WINDOW = 4 * 1024 * 1024;
+const MAX_SEND_WINDOW = 8 * 1024 * 1024;
+
 export function sendWindowForRtt(rttMs?: number): number {
   if (!rttMs || rttMs <= 0) return MIN_SEND_WINDOW;
 

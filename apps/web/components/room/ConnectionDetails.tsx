@@ -1,8 +1,11 @@
 'use client';
 
+import { useSyncExternalStore } from 'react';
 import { ChevronDown, TriangleAlert } from 'lucide-react';
 import type { CandidateSummary, ConnectionInfo } from '@/lib/peer';
 import type { LocalNetworkPermission } from '@/hooks/useLocalNetworkPermission';
+import { getDebugSnapshot, setDebugCapsuleEnabled, subscribeDebug } from '@/lib/debug';
+import { Switch } from '@/components/ui/switch';
 
 function formatCandidates(summary: CandidateSummary | undefined): string {
   if (!summary || summary.total === 0) return 'none gathered';
@@ -54,6 +57,7 @@ export function ConnectionDetails({
   // A host candidate that never connected is usually a fixable local-network
   // block, so flag it next to the disclosure instead of hiding it inside.
   const showRelayAlert = issue === 'unreachable-host';
+  const debug = useSyncExternalStore(subscribeDebug, getDebugSnapshot, getDebugSnapshot);
 
   return (
     <details className="group relative shrink-0 text-xs">
@@ -126,6 +130,22 @@ export function ConnectionDetails({
           Guest, college and hotspot networks often isolate clients from each other. On those
           networks a TURN relay is expected — no browser can bypass it.
         </p>
+
+        <div className="mt-3 flex items-start justify-between gap-3 border-t border-black/10 pt-3 dark:border-white/10">
+          <div className="min-w-0">
+            <p className="font-medium text-zinc-600 dark:text-zinc-300">Debug log</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+              Show a Logs button with transfer diagnostics and errors. Remembered on this device.
+            </p>
+          </div>
+          <Switch
+            checked={debug.capsule}
+            onCheckedChange={setDebugCapsuleEnabled}
+            id="debug-capsule-toggle"
+            aria-label="Show debug log button"
+            className="mt-0.5"
+          />
+        </div>
       </div>
     </details>
   );

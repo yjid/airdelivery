@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  Bug,
   CheckCircle2,
   Code2,
   Download,
@@ -29,6 +30,7 @@ import type { RecvTransfer, SendTransfer } from '@/hooks/useFileTransfer';
 import type { ConnectionInfo } from '@/lib/peer';
 import type { LocalNetworkPermission } from '@/hooks/useLocalNetworkPermission';
 import { formatBytes, formatEta, formatSpeed } from '@/lib/format';
+import { getDebugSnapshot, openDebugLog, subscribeDebug } from '@/lib/debug';
 import { Switch } from '@/components/ui/switch';
 import { useSaveDirectory } from '@/hooks/useSaveDirectory';
 import RoomPanel from './room-panel';
@@ -101,6 +103,7 @@ export default function TransferView({
     clear,
   } = useSaveDirectory();
   const [receiveSettingsOpen, setReceiveSettingsOpen] = useState(false);
+  const debug = useSyncExternalStore(subscribeDebug, getDebugSnapshot, getDebugSnapshot);
   const [activeDirection, setActiveDirection] = useState<'send' | 'receive'>(() =>
     queue.length > 0 ? 'send' : 'receive',
   );
@@ -158,7 +161,7 @@ export default function TransferView({
   const activeEta = activeDirection === 'send' ? sendEta : recvEta;
 
   return (
-    <div className="relative h-full min-h-0 w-full overflow-hidden">
+    <div className="relative h-[calc(100svh-3.5rem)] min-h-0 w-full overflow-hidden md:h-full">
       <div className="flex h-full min-h-0 items-center justify-center px-2 pt-0 pb-0 sm:-translate-y-3 sm:px-5 sm:pt-1 sm:pb-12">
         <RoomPanel
           remoteName={remoteName}
@@ -256,6 +259,7 @@ export default function TransferView({
                     key={item.transferId}
                     item={item}
                     autoDownload={autoDownload}
+                    showDebug={debug.capsule}
                     onPause={onPause}
                     onResume={onResume}
                     onCancel={onCancel}
@@ -307,6 +311,18 @@ export default function TransferView({
             >
               <Settings className="h-4 w-4" />
             </button>
+            {debug.capsule && (
+              <button
+                type="button"
+                onClick={openDebugLog}
+                aria-label="Open debug log"
+                title="Open debug log"
+                data-testid="debug-log-inline-button"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-zinc-600 transition hover:bg-black/5 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white"
+              >
+                <Bug className="h-4 w-4" />
+              </button>
+            )}
             <Action onClick={onClear} variant="quiet">
               Clear list
             </Action>
@@ -407,6 +423,7 @@ function TransferStats({
 function TransferTile({
   item,
   autoDownload,
+  showDebug,
   onPause,
   onResume,
   onCancel,
@@ -416,6 +433,7 @@ function TransferTile({
 }: {
   item: SendTransfer | RecvTransfer;
   autoDownload: boolean;
+  showDebug: boolean;
   onPause: (id: string) => void;
   onResume: (id: string) => void;
   onCancel: (id: string) => void;
@@ -829,12 +847,24 @@ function TransferTile({
                 </p>
               )}
               {item.error && (
-                <p
-                  className="mt-1 line-clamp-3 break-words text-[11px] text-red-300"
-                  title={item.error}
-                >
-                  {item.error}
-                </p>
+                <div className="mt-1">
+                  <p
+                    className="line-clamp-3 break-words text-[11px] text-red-300"
+                    title={item.error}
+                  >
+                    {item.error}
+                  </p>
+                  {showDebug && (
+                    <button
+                      type="button"
+                      onClick={openDebugLog}
+                      className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-white/70 underline underline-offset-2 transition hover:text-white"
+                    >
+                      <Bug className="h-3 w-3" aria-hidden />
+                      Open debug log
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </div>,

@@ -3,6 +3,9 @@
 import { dedupeName, sanitizeRelativePath } from '@airdelivery/protocol/paths';
 import { createFileWriter, hasSaveDirectory } from './fsAccess';
 import { MEMORY_LIMIT } from './constants';
+import { logger } from './debug';
+
+const log = logger('receive');
 
 export { MEMORY_LIMIT };
 
@@ -209,7 +212,8 @@ async function createOpfsWriterWorker(path: string) {
 async function createOpfsWriter(path: string) {
   try {
     return await createOpfsWriterWorker(path);
-  } catch {
+  } catch (error) {
+    log.warn('OPFS worker unavailable; using the main-thread fallback', error);
     return createOpfsWriterFallback(path);
   }
 }
@@ -248,6 +252,12 @@ export async function createReceiveTarget(path: string, size: number): Promise<R
   if (!safePath) throw new ReceiveTargetError('Unsafe file path', 'UNSAFE_PATH');
 
   if (!hasSaveDirectory() && size > MEMORY_LIMIT && !supportsOpfs()) {
+    log.error('No disk-backed receive target is available for a large file', {
+      size,
+      memoryLimit: MEMORY_LIMIT,
+      saveFolder: false,
+      opfs: false,
+    });
     throw new ReceiveTargetError(
       'This file is too large for in-memory download. Use Chrome or Edge and choose a save folder.',
       'TOO_LARGE',
@@ -257,6 +267,7 @@ export async function createReceiveTarget(path: string, size: number): Promise<R
   if (hasSaveDirectory()) {
     const fs = await createFileWriter(safePath);
     if (fs) {
+      log.info('Receiving straight to the chosen folder', { path: fs.directoryPath, size });
       return {
         kind: 'fs',
         directoryPath: fs.directoryPath,
@@ -276,10 +287,12 @@ export async function createReceiveTarget(path: string, size: number): Promise<R
         },
       };
     }
+    log.warn('Chosen save folder was not writable; falling back', { path: safePath });
   }
 
   if (size > MEMORY_LIMIT) {
     if (!supportsOpfs()) {
+      log.error('OPFS is unavailable for a large file', { size });
       throw new ReceiveTargetError(
         'Large files need Chrome or Edge with OPFS, or a chosen save folder.',
         'NO_STORAGE',
@@ -290,6 +303,7 @@ export async function createReceiveTarget(path: string, size: number): Promise<R
     void navigator.storage?.persist?.().catch(() => undefined);
 
     const opfs = await createOpfsWriter(safePath);
+    log.info('Receiving to OPFS staging', { path: opfs.directoryPath, size });
     return {
       kind: 'opfs',
       directoryPath: opfs.directoryPath,
@@ -312,6 +326,7 @@ export async function createReceiveTarget(path: string, size: number): Promise<R
   }
 
   const memory = createMemoryWriter();
+  log.info('Receiving into memory', { path: safePath, size, memoryLimit: MEMORY_LIMIT });
   return {
     kind: 'memory',
     directoryPath: safePath,

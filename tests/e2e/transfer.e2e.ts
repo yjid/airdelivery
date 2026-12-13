@@ -90,3 +90,38 @@ test('multi-chunk file arrives intact', async ({ browser }) => {
   expect(stat.byteLength).toBe(content.byteLength);
   expect(stat.equals(content)).toBe(true);
 });
+
+test('debug log is opt-in from the Nerd? panel and stays enabled', async ({ browser }) => {
+  const senderContext = await browser.newContext();
+  const receiverContext = await browser.newContext();
+  const sender = await senderContext.newPage();
+  const receiver = await receiverContext.newPage();
+
+  await sender.goto('/');
+  await expect(sender.getByTestId('drop-code')).toHaveText(/^[a-z0-9]{4}$/, { timeout: 20_000 });
+  const code = (await sender.getByTestId('drop-code').textContent())?.trim();
+  await receiver.goto(`/?code=${code}`);
+  await expect(receiver.getByRole('status', { name: /connected with/i })).toBeVisible({
+    timeout: 30_000,
+  });
+
+  // The capsule is hidden until a developer opts in.
+  await expect(receiver.getByTestId('debug-log-button')).toHaveCount(0);
+
+  await receiver.getByText('Nerd?', { exact: true }).click();
+  await receiver.getByRole('switch', { name: 'Show debug log button' }).click();
+  await expect(receiver.getByTestId('debug-log-button')).toBeVisible();
+
+  // The preference is remembered across reloads.
+  await receiver.reload();
+  await expect(receiver.getByTestId('debug-log-button')).toBeVisible({ timeout: 20_000 });
+
+  await receiver.getByTestId('debug-log-button').click();
+  const panel = receiver.getByRole('dialog', { name: 'Debug log' });
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText('Stored in this tab only');
+
+  // Filtering narrows the visible entries without clearing the buffer.
+  await panel.getByLabel('Filter debug log').fill('debug capture');
+  await expect(panel).toContainText('Debug capture installed');
+});

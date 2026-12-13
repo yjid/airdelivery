@@ -80,3 +80,31 @@ Include:
 - the candidate types from `chrome://webrtc-internals`,
 - the network type (home, hotspot, college),
 - whether either device has a VPN enabled.
+
+## 5. Reading the debug log
+
+Every tab keeps an in-memory debug log. It is opt-in: open **Nerd?** under the peer name and
+turn on **Debug log**. A **Logs** capsule then appears in the bottom-left corner and stays
+enabled on this device (stored locally). Loading the page with `?debug=1` shows the capsule
+and opens the panel for that visit without changing the saved preference.
+
+- **Copy** / **Save** produce a plain-text report that includes the browser, network type,
+  transfer offsets, `bufferedAmount`, chunk size, receiver write backlog and every error.
+- Error-level entries are always recorded, even with verbose mode off, so you can open the
+  log after a transfer fails and still see what happened.
+- The **Verbose** switch adds per-2-second progress snapshots. The preference is remembered
+  in this browser.
+- Nothing in the log is uploaded. Entries live in the tab and are cleared on reload.
+- From DevTools, `airdelivery.log()` prints the report, `airdelivery.copy()` copies it and
+  `airdelivery.entries()` returns the raw entries.
+
+A failed large-file transfer usually shows one of these lines:
+
+| Log line                                                       | Meaning                                                                                     |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `Data channel rejected a frame as too large; retrying smaller` | The browser advertised a larger message size than it accepts. Harmless; the sender adapts.  |
+| `send failed` with `RTCDataChannel send queue is full`         | The browser's 16 MB send queue overflowed. The sender now retries instead of failing.       |
+| `Receiver backlog high; asked sender to pause`                 | The receiver's disk is slower than the network. Expected on slow drives; it resumes itself. |
+| `Out-of-order chunk`                                           | A frame arrived with the wrong offset. The receiver asks the sender to stop; send again.    |
+| `Receive failed` / `Could not write received file`             | The local target (folder, OPFS or memory) rejected a write. Check free space.               |
+| `Connection state changed` → `disconnected` / `failed`         | The network path dropped. Check both devices, then resume.                                  |

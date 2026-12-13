@@ -34,6 +34,23 @@
 
 ### Fixed
 
+- Large transfers no longer fail with a data-channel error. The sender window could grow to
+  32 MB on high-latency links, but Chromium and Firefox cap their SCTP send queue at 16 MB and
+  `send()` throws once it is full. The window is now clamped to 8 MB, full queues are retried,
+  and an oversized frame is re-encoded at a smaller chunk size instead of failing the file.
+- Received frames that arrived while a disk write was in flight could be stranded, leaving the
+  receiver stuck at 99%. The write pump now drains until the queue is genuinely empty.
+- A slow receiver could buffer an entire large file in memory. It now asks the sender to pause
+  when 24 MB of frames are waiting for writes and resumes once the backlog drains.
+- A receiver-side rejection (`cancel`/`error`) now shows the real reason on the sending side
+  instead of a generic “Canceled”.
+
+### Added
+
+- An opt-in debug log: enable **Debug log** once under **Nerd?** to show a **Logs** capsule
+  (remembered on the device), or use `?debug=1` for a single visit. It records transfer
+  checkpoints, ICE/path changes, send/receive errors, and can be copied or saved as text.
+  See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md#5-reading-the-debug-log).
 - The direct/relay badge now uses the candidate pair the browser actually selected instead of the
   last successful pair, which could label a direct transfer as relayed.
 

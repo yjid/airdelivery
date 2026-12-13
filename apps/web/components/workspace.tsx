@@ -19,6 +19,8 @@ import ConnectedView from '@/components/drop/connected-view';
 import TransferView from '@/components/drop/transfer-view';
 import SpeedTip from '@/components/drop/speed-tip';
 import StyledQR from '@/components/drop/styled-qr';
+import DebugPanel from '@/components/debug/debug-panel';
+import { installDebugCapture } from '@/lib/debug';
 
 type IncomingFastConnect = {
   fromSessionId: string;
@@ -105,6 +107,10 @@ export default function Workspace() {
     outgoingTimersRef.current.clear();
     outgoingRequestsRef.current.clear();
     setOutgoingFastConnects({});
+  }, []);
+
+  useEffect(() => {
+    installDebugCapture();
   }, []);
 
   const remote = members.find(
@@ -704,6 +710,8 @@ export default function Workspace() {
             </div>,
             document.body,
           )}
+
+        <DebugPanel />
       </div>
     </>
   );

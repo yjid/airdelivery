@@ -7,6 +7,9 @@ import {
   type PeerInfo,
   type SignalData,
 } from '@airdelivery/protocol';
+import { logger } from './debug';
+
+const log = logger('signaling');
 
 export type SignalingStatus =
   | 'idle'
@@ -318,6 +321,11 @@ export class SignalingClient {
   private setStatus(status: SignalingStatus): void {
     if (this.status === status) return;
     this.status = status;
+    log.info('Signaling status', {
+      status,
+      room: this.roomCode,
+      reconnects: this.reconnectAttempt,
+    });
     this.emit('status', status);
   }
 
@@ -326,6 +334,7 @@ export class SignalingClient {
   }
 
   async createRoom(): Promise<CreateRoomResponse> {
+    log.info('Creating drop', { sessionId: this.sessionId, name: this.name });
     const response = await fetch(`${httpBase()}/rooms`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -334,10 +343,14 @@ export class SignalingClient {
 
     if (!response.ok) {
       const data = (await response.json().catch(() => null)) as { message?: string } | null;
-      throw new Error(data?.message || `Could not create a drop (${response.status}).`);
+      const message = data?.message || `Could not create a drop (${response.status}).`;
+      log.error('Create drop failed', { status: response.status, message });
+      throw new Error(message);
     }
 
-    return (await response.json()) as CreateRoomResponse;
+    const room = (await response.json()) as CreateRoomResponse;
+    log.info('Drop created', { code: room.code, expiresAt: room.expiresAt });
+    return room;
   }
 
   /** Connects to a room and resolves once the server has sent `welcome`. */
@@ -379,9 +392,11 @@ export class SignalingClient {
       });
       const socket = new WebSocket(`${wsBase()}/ws?${params.toString()}`);
       this.socket = socket;
+      log.info('Opening signaling socket', { room: this.roomCode, url: wsBase() });
 
       socket.onopen = () => {
         this.reconnectAttempt = 0;
+        log.info('Signaling socket open', { room: this.roomCode });
         this.startHeartbeat();
       };
 
@@ -391,11 +406,19 @@ export class SignalingClient {
 
       socket.onerror = () => {
         // The close handler owns retry logic.
+        log.warn('Signaling socket error', { room: this.roomCode });
       };
 
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         this.stopHeartbeat();
         if (this.socket === socket) this.socket = null;
+
+        log.info('Signaling socket closed', {
+          code: event.code,
+          reason: event.reason,
+          wasClean: event.wasClean,
+          intentional: this.intentionalClose,
+        });
 
         if (this.intentionalClose) {
           this.setStatus('closed');
@@ -406,6 +429,7 @@ export class SignalingClient {
         this.failPendingConnect(new Error('The drop connection closed.'));
 
         if (wasConnecting) {
+          log.error('Could not join drop', { code: event.code, reason: event.reason });
           this.setStatus('error');
           this.emit('error', {
             code: 'JOIN_FAILED',
@@ -443,6 +467,12 @@ export class SignalingClient {
         iceServers: message.iceServers,
         expiresAt: message.expiresAt,
       };
+      log.info('Joined drop', {
+        code: welcome.code,
+        isHost: welcome.hostSessionId === welcome.sessionId,
+        peers: welcome.peers.map((peer) => peer.name),
+        iceServers: welcome.iceServers.length,
+      });
       this.lastWelcome = welcome;
       this.connectWaiter?.resolve(welcome);
       this.connectWaiter = null;
@@ -451,16 +481,19 @@ export class SignalingClient {
     }
 
     if (message.t === 'peer-join') {
+      log.info('Peer joined', { name: message.peer.name, sessionId: message.peer.sessionId });
       this.emit('peer-join', message.peer);
       return;
     }
 
     if (message.t === 'peer-leave') {
+      log.info('Peer left', { sessionId: message.sessionId });
       this.emit('peer-leave', message.sessionId);
       return;
     }
 
     if (message.t === 'signal') {
+      log.debug('Signal received', { from: message.from, kind: message.data.kind });
       this.emit('signal', { from: message.from, data: message.data });
       return;
     }
@@ -483,6 +516,7 @@ export class SignalingClient {
     }
 
     if (message.t === 'room-closed') {
+      log.warn('Room closed by server', { reason: message.reason });
       this.intentionalClose = true;
       this.roomCode = null;
       this.lastWelcome = null;
@@ -493,6 +527,7 @@ export class SignalingClient {
     }
 
     if (message.t === 'error') {
+      log.error('Signaling error', { code: message.code, message: message.message });
       this.emit('error', { code: message.code, message: message.message });
     }
   }
@@ -537,15 +572,20 @@ export class SignalingClient {
   }
 
   private send(message: unknown): void {
-    if (this.socket?.readyState !== WebSocket.OPEN) return;
+    if (this.socket?.readyState !== WebSocket.OPEN) {
+      log.debug('Signaling send skipped: socket not open', { type: (message as { t?: string }).t });
+      return;
+    }
     try {
       this.socket.send(JSON.stringify(message));
-    } catch {
+    } catch (error) {
       // ignore; close handler will reconnect
+      log.warn('Signaling send failed', error);
     }
   }
 
   leave(): void {
+    log.info('Leaving drop', { room: this.roomCode });
     this.intentionalClose = true;
     this.roomCode = null;
     this.lastWelcome = null;
@@ -596,6 +636,7 @@ export class SignalingClient {
   private scheduleReconnect(): void {
     if (this.intentionalClose || !this.roomCode) return;
     if (this.reconnectAttempt >= 8) {
+      log.error('Signaling reconnect limit reached');
       this.setStatus('error');
       this.emit('error', {
         code: 'RECONNECT_FAILED',
@@ -605,6 +646,7 @@ export class SignalingClient {
     }
     this.clearReconnect();
     this.reconnectAttempt += 1;
+    log.warn('Scheduling signaling reconnect', { attempt: this.reconnectAttempt });
     this.setStatus('reconnecting');
     const delay = Math.min(10_000, 500 * 2 ** Math.min(this.reconnectAttempt - 1, 5));
     this.reconnectTimer = setTimeout(() => {

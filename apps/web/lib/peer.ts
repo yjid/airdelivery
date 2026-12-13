@@ -1,5 +1,8 @@
 import type { IceServer, SignalData } from '@airdelivery/protocol';
 import { TURN_FALLBACK_DELAY_MS, isTurnServer } from './ice';
+import { logger } from './debug';
+
+const log = logger('peer');
 
 type CandidateInit = Extract<SignalData, { kind: 'candidate' }>['candidate'];
 
@@ -96,6 +99,8 @@ export class PeerSession {
   private started = false;
   private turnEnabled = false;
   private relayCandidates: CandidateInit[] = [];
+  private localCandidateCount = 0;
+  private lastReportedPath: string | null = null;
   private readonly allIceServers: IceServer[];
   private readonly hasTurn: boolean;
 
@@ -115,6 +120,13 @@ export class PeerSession {
   start(initiator: boolean): void {
     if (this.started) return;
     this.started = true;
+
+    log.info('Starting peer session', {
+      role: initiator ? 'initiator (host)' : 'responder',
+      polite: this.options.polite,
+      iceServers: this.allIceServers.length,
+      turn: this.hasTurn,
+    });
 
     const pc = new RTCPeerConnection({
       // TURN is configured immediately so relay candidates are already
@@ -143,6 +155,13 @@ export class PeerSession {
         usernameFragment: event.candidate.usernameFragment,
       };
 
+      this.localCandidateCount += 1;
+      log.debug('Local ICE candidate', {
+        type: event.candidate.type,
+        protocol: event.candidate.protocol,
+        total: this.localCandidateCount,
+      });
+
       // Hold relay candidates until direct has had a fair chance.
       if (!this.turnEnabled && isRelayCandidate(event.candidate)) {
         this.relayCandidates.push(candidate);
@@ -152,6 +171,14 @@ export class PeerSession {
       this.sendCandidate(candidate);
     };
 
+    pc.onicecandidateerror = (event) => {
+      log.warn('ICE candidate error', {
+        url: (event as RTCPeerConnectionIceErrorEvent).url,
+        code: (event as RTCPeerConnectionIceErrorEvent).errorCode,
+        text: (event as RTCPeerConnectionIceErrorEvent).errorText,
+      });
+    };
+
     pc.onnegotiationneeded = () => {
       void this.negotiate();
     };
@@ -159,6 +186,14 @@ export class PeerSession {
     pc.onconnectionstatechange = () => {
       const state = pc.connectionState;
       if (this.closed) return;
+
+      log.info('Connection state changed', {
+        state,
+        ice: pc.iceConnectionState,
+        gathering: pc.iceGatheringState,
+        restartAttempts: this.restartAttempts,
+        turnEnabled: this.turnEnabled,
+      });
 
       if (state === 'connected') {
         this.restartAttempts = 0;
@@ -237,19 +272,32 @@ export class PeerSession {
 
     channel.onopen = () => {
       if (this.closed) return;
+      const maxMessageSize = this.pc?.sctp?.maxMessageSize || 0;
       (
         channel as RTCDataChannel & { __airdeliveryMaxMessageSize?: number }
-      ).__airdeliveryMaxMessageSize = this.pc?.sctp?.maxMessageSize || 0;
+      ).__airdeliveryMaxMessageSize = maxMessageSize;
+      log.info('Data channel open', {
+        label: channel.label,
+        id: channel.id,
+        maxMessageSize,
+        ordered: channel.ordered,
+      });
       this.options.emit('channels', this.channels);
       if (channel.label === 'fileTransfer') {
         this.options.emit('status', 'connected');
       }
     };
     channel.onclose = () => {
+      log.info('Data channel closed', { label: channel.label });
       this.options.emit('channels', this.channels);
     };
     channel.onerror = (event) => {
       const message = (event as RTCErrorEvent).error?.message || 'Data channel error';
+      log.error('Data channel error', {
+        label: channel.label,
+        message,
+        detail: (event as RTCErrorEvent).error?.errorDetail ?? null,
+      });
       this.options.emit('error', message);
     };
 
@@ -279,6 +327,7 @@ export class PeerSession {
       // "User-Initiated Abort" error. That's an expected cancellation, not a
       // connection failure to show to the user.
       if (!this.closed) {
+        log.error('Could not create offer', error);
         this.options.emit(
           'error',
           error instanceof Error ? error.message : 'Could not create offer',
@@ -307,6 +356,7 @@ export class PeerSession {
         await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
       } catch (error) {
         if (!this.closed && !this.ignoreOffer) {
+          log.warn('Could not add ICE candidate', error);
           this.options.emit(
             'error',
             error instanceof Error ? error.message : 'Could not add ICE candidate',
@@ -319,11 +369,16 @@ export class PeerSession {
     const description = data.description as RTCSessionDescriptionInit;
     if (!description.sdp) return;
 
+    log.debug('Remote description received', { type: description.type });
+
     const offerCollision =
       description.type === 'offer' && (this.makingOffer || pc.signalingState !== 'stable');
 
     this.ignoreOffer = !this.options.polite && offerCollision;
-    if (this.ignoreOffer) return;
+    if (this.ignoreOffer) {
+      log.debug('Ignoring colliding offer (impolite peer)');
+      return;
+    }
 
     try {
       if (offerCollision && this.options.polite) {
@@ -354,6 +409,7 @@ export class PeerSession {
       void this.updateConnectionInfo();
     } catch (error) {
       if (!this.closed) {
+        log.error('Could not apply remote description', error);
         this.options.emit(
           'error',
           error instanceof Error ? error.message : 'Could not apply remote description',
@@ -391,6 +447,10 @@ export class PeerSession {
       this.turnTimer = null;
       if (this.closed || !this.pc) return;
       if (this.pc.connectionState === 'connected') return;
+      log.info('Direct path did not connect in time; releasing relay candidates', {
+        state: this.pc.connectionState,
+        candidates: this.relayCandidates.length,
+      });
       this.releaseRelayCandidates();
     }, TURN_FALLBACK_DELAY_MS);
   }
@@ -411,6 +471,7 @@ export class PeerSession {
   }
 
   private enableTurn(): void {
+    log.info('Enabling TURN relay after direct connection failure');
     this.releaseRelayCandidates();
     if (!this.restartIce()) return;
     // Not every browser fires negotiationneeded for a programmatic restart.
@@ -421,14 +482,23 @@ export class PeerSession {
     if (!this.pc || this.closed) return false;
     this.restartAttempts += 1;
     if (this.restartAttempts > 3) {
+      log.error('ICE restart limit reached; giving up', {
+        attempts: this.restartAttempts,
+        state: this.pc.connectionState,
+      });
       this.options.emit('status', 'failed');
       this.options.emit('error', 'Could not restore the connection. Try sharing the drop again.');
       return false;
     }
     try {
+      log.warn('Restarting ICE', {
+        attempt: this.restartAttempts,
+        state: this.pc.connectionState,
+      });
       this.pc.restartIce();
       return true;
     } catch (error) {
+      log.error('ICE restart failed', error);
       this.options.emit('error', error instanceof Error ? error.message : 'ICE restart failed');
       return false;
     }
@@ -500,13 +570,14 @@ export class PeerSession {
         | { candidateType?: string }
         | undefined;
       const relayed = local?.candidateType === 'relay' || remote?.candidateType === 'relay';
+      const path = relayed
+        ? 'relay'
+        : local?.candidateType || remote?.candidateType
+          ? 'direct'
+          : 'unknown';
 
-      this.options.emit('connection', {
-        path: relayed
-          ? 'relay'
-          : local?.candidateType || remote?.candidateType
-            ? 'direct'
-            : 'unknown',
+      const info: ConnectionInfo = {
+        path,
         protocol: (pair as RTCIceCandidatePairStats & { protocol?: string }).protocol,
         localCandidate: local?.candidateType,
         remoteCandidate: remote?.candidateType,
@@ -518,15 +589,34 @@ export class PeerSession {
         remoteCandidates,
         turnEnabled: this.turnEnabled,
         pairState: pair.state,
-      });
-    } catch {
+      };
+
+      if (path !== this.lastReportedPath) {
+        this.lastReportedPath = path;
+        log.info('Connection path resolved', info);
+      } else {
+        log.debug('Connection stats', {
+          path,
+          rttMs: info.rttMs,
+          protocol: info.protocol,
+          pairState: pair.state,
+          availableOutgoingBitrate: pair.availableOutgoingBitrate,
+          bytesSent: pair.bytesSent,
+          bytesReceived: pair.bytesReceived,
+        });
+      }
+
+      this.options.emit('connection', info);
+    } catch (error) {
       // getStats is best-effort diagnostics.
+      log.debug('getStats failed', error);
     }
   }
 
   close(): void {
     if (this.closed) return;
     this.closed = true;
+    log.info('Closing peer session', { state: this.pc?.connectionState ?? 'none' });
     this.clearDisconnectTimer();
     this.clearTurnTimer();
     this.stopStatsPolling();

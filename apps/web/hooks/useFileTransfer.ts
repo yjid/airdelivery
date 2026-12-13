@@ -6,6 +6,7 @@ import { baseName, displayName, sanitizeRelativePath } from '@airdelivery/protoc
 import { flattenFileList } from '@/utils/flattenFilelist';
 import { generateThumbnail } from '@/lib/generateThumbnail';
 import { hashBlob } from '@/lib/hash';
+import { logger } from '@/lib/debug';
 import {
   MEMORY_LIMIT,
   ReceiveTargetError,
@@ -14,10 +15,27 @@ import {
 } from '@/lib/receiveTarget';
 import { sendWindowForRtt } from '@/lib/sendWindow';
 
+const log = logger('transfer');
+
 const PROGRESS_MS = 150;
 const LOW_WATER = 2 * 1024 * 1024;
 const WRITE_BATCH_BYTES = 4 * 1024 * 1024;
+/** Smallest frame payload the sender will fall back to if messages are rejected. */
+const MIN_CHUNK_BYTES = 16 * 1024;
+/** A data channel that stays full this long is treated as a real failure. */
+const SEND_RETRY_LIMIT_MS = 30_000;
+/** Give up waiting for a peer resume after this long so a stalled peer cannot
+ * freeze the transfer forever; the send window still throttles the send rate. */
+const REMOTE_PAUSE_LIMIT_MS = 60_000;
+/**
+ * Ask the sender to pause once this many received bytes are waiting for disk
+ * writes, then resume when the backlog drains. Without this a slow receiver
+ * would buffer the whole file in memory.
+ */
+const RECEIVE_BACKLOG_HIGH = 24 * 1024 * 1024;
+const RECEIVE_BACKLOG_LOW = 6 * 1024 * 1024;
 const MAX_ORPHAN_FRAMES = 64;
+const MAX_ORPHAN_BYTES = 32 * 1024 * 1024;
 const MAX_THUMBNAIL_LENGTH = 32 * 1024;
 
 function safeThumbnail(value: unknown): string | undefined {
@@ -83,9 +101,14 @@ type Meta = {
 type SendControl = {
   paused: boolean;
   canceled: boolean;
+  /** Why the receiver canceled, so the sender can show the real reason. */
+  cancelReason?: string;
   autoPaused?: boolean;
   pausePromise?: Promise<void>;
   resume?: () => void;
+  /** Set when the receiver's write queue is full and it asked us to back off. */
+  remotePaused?: boolean;
+  remoteWaiters: Set<() => void>;
 };
 
 type Incoming = {
@@ -98,6 +121,10 @@ type Incoming = {
   thumbnail?: string;
   target: ReceiveTarget | null;
   queue: Uint8Array[];
+  /** Bytes sitting in `queue`, not yet handed to the writer. */
+  queuedBytes: number;
+  /** True while we have asked the sender to pause for backpressure. */
+  senderPaused: boolean;
   writing: boolean;
   expectedHash?: string;
   doneReceived: boolean;
@@ -116,6 +143,20 @@ class CanceledError extends Error {
 function randomStreamId(): number {
   const value = crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
   return value || 1;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** True when the browser rejected a message because it is larger than allowed. */
+function isMessageTooLarge(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /too (?:big|large)|message size|maxmessagesize|exceeds/i.test(message);
+}
+
+function describeError(error: unknown): string {
+  return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
 }
 
 async function waitForDrain(channel: RTCDataChannel, highWater: number): Promise<void> {
@@ -144,6 +185,80 @@ async function waitForDrain(channel: RTCDataChannel, highWater: number): Promise
       const timer = setTimeout(finish, 50);
       channel.addEventListener('bufferedamountlow', onLow);
       channel.addEventListener('close', onClose);
+    });
+  }
+}
+
+/**
+ * `send()` throws once the browser's own SCTP send queue is full (16 MB in
+ * Chromium/Firefox). Waiting on `bufferedAmount` normally prevents that, but a
+ * browser that reports an inaccurate `bufferedAmount` (or a very small queue)
+ * would still fail a multi-gigabyte transfer. Retrying after a short wait keeps
+ * a large file alive instead of marking it failed.
+ */
+async function sendWithRetry(
+  channel: RTCDataChannel,
+  frame: ArrayBuffer,
+  highWater: number,
+  onRetry: (error: unknown) => void,
+): Promise<void> {
+  const started = Date.now();
+
+  for (;;) {
+    await waitForDrain(channel, highWater);
+    if (channel.readyState !== 'open') throw new Error('Connection closed');
+
+    try {
+      channel.send(frame);
+      return;
+    } catch (error) {
+      if (isMessageTooLarge(error)) throw error;
+
+      onRetry(error);
+      if (Date.now() - started > SEND_RETRY_LIMIT_MS) {
+        throw new Error(
+          `The data channel send queue stayed full for ${Math.round(
+            (Date.now() - started) / 1000,
+          )}s (buffered ${channel.bufferedAmount} bytes).`,
+          { cause: error },
+        );
+      }
+
+      await sleep(100);
+    }
+  }
+}
+
+/** Wait while the receiver has asked us to pause for backpressure. */
+async function waitForRemoteResume(control: SendControl, channel: RTCDataChannel): Promise<void> {
+  const started = Date.now();
+
+  while (control.remotePaused) {
+    if (control.canceled) throw new CanceledError();
+    if (channel.readyState !== 'open') throw new Error('Connection closed');
+
+    if (Date.now() - started > REMOTE_PAUSE_LIMIT_MS) {
+      log.warn('Receiver never resumed; continuing with the local send window', {
+        pausedForMs: Date.now() - started,
+        bufferedAmount: channel.bufferedAmount,
+      });
+      control.remotePaused = false;
+      for (const wake of control.remoteWaiters) wake();
+      control.remoteWaiters.clear();
+      return;
+    }
+
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        control.remoteWaiters.delete(finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, 250);
+      control.remoteWaiters.add(finish);
     });
   }
 }
@@ -189,6 +304,8 @@ export function useFileTransfer(
   const controls = useRef<Map<string, SendControl>>(new Map());
   const incoming = useRef<Map<number, Incoming>>(new Map());
   const orphanFrames = useRef<Map<number, Uint8Array[]>>(new Map());
+  const orphanBytes = useRef<Map<number, number>>(new Map());
+  const orphanOverflow = useRef<Set<number>>(new Set());
   const activeTransfer = useRef<string | null>(null);
   const usedStreamIds = useRef<Set<number>>(new Set());
   const handleMessageRef = useRef<(event: MessageEvent) => void>(() => undefined);
@@ -257,8 +374,17 @@ export function useFileTransfer(
         ).__airdeliveryMaxMessageSize ||
         (channel as RTCDataChannel & { maxMessageSize?: number }).maxMessageSize ||
         64 * 1024;
-      const chunkSize = maxPayloadSize(advertised);
+      let chunkSize = maxPayloadSize(advertised);
       const hashPromise = hashBlob(item.file);
+
+      log.info('Send start', {
+        transferId: item.transferId,
+        name: item.name,
+        size: item.file.size,
+        chunkSize,
+        advertisedMaxMessage: advertised,
+        sendWindow: highWaterRef.current,
+      });
 
       sendControl({
         type: 'init',
@@ -273,6 +399,9 @@ export function useFileTransfer(
       let offset = 0;
       let seq = 0;
       let lastProgress = 0;
+      let lastStats = Date.now();
+      let retries = 0;
+      const startedAt = Date.now();
       const reader = item.file.stream().getReader();
 
       try {
@@ -295,11 +424,42 @@ export function useFileTransfer(
             await waitForDrain(channel, highWaterRef.current);
             if (channel.readyState !== 'open') throw new Error('Connection closed');
 
+            if (control.remotePaused) {
+              log.debug('Pausing send at receiver request', {
+                transferId: item.transferId,
+                sent: offset,
+                bufferedAmount: channel.bufferedAmount,
+              });
+              await waitForRemoteResume(control, channel);
+              if (control.canceled) throw new CanceledError();
+              continue;
+            }
+
             const end = Math.min(cursor + chunkSize, value.byteLength);
             const payload = value.subarray(cursor, end);
-            const frame = dataFrame(item.streamId, seq++, offset, payload);
-            channel.send(frame.buffer as ArrayBuffer);
+            const frame = dataFrame(item.streamId, seq, offset, payload);
 
+            try {
+              await sendWithRetry(
+                channel,
+                frame.buffer as ArrayBuffer,
+                highWaterRef.current,
+                () => retries++,
+              );
+            } catch (error) {
+              if (isMessageTooLarge(error) && chunkSize > MIN_CHUNK_BYTES) {
+                chunkSize = Math.max(MIN_CHUNK_BYTES, Math.floor(chunkSize / 2));
+                log.warn('Data channel rejected a frame as too large; retrying smaller', {
+                  transferId: item.transferId,
+                  chunkSize,
+                  error: describeError(error),
+                });
+                continue;
+              }
+              throw error;
+            }
+
+            seq += 1;
             cursor = end;
             offset += payload.byteLength;
             statsRef.current.sent += payload.byteLength;
@@ -313,16 +473,38 @@ export function useFileTransfer(
                 status: 'sending',
               });
             }
+
+            if (now - lastStats > 2000) {
+              lastStats = now;
+              log.debug('Send progress', {
+                transferId: item.transferId,
+                sent: offset,
+                size: item.file.size,
+                chunkSize,
+                bufferedAmount: channel.bufferedAmount,
+                sendWindow: highWaterRef.current,
+                retries,
+              });
+            }
           }
         }
       } finally {
         reader.releaseLock();
       }
 
+      log.info('All bytes queued; waiting for the checksum', {
+        transferId: item.transferId,
+        sent: offset,
+        expected: item.file.size,
+        elapsedMs: Date.now() - startedAt,
+        retries,
+      });
+
       const hash = await hashPromise;
       if (control.canceled) throw new CanceledError();
       sendControl({ type: 'done', transferId: item.transferId, hash });
       updateSend(item.transferId, { progress: 100, status: 'done', speedBps: 0 });
+      log.info('Send complete', { transferId: item.transferId, hash: hash ? 'ok' : 'unavailable' });
     },
     [sendControl, updateSend],
   );
@@ -330,6 +512,18 @@ export function useFileTransfer(
   const markSendError = useCallback(
     (item: SendTransfer, error: unknown) => {
       if (error instanceof CanceledError) {
+        const control = controls.current.get(item.transferId);
+        if (control?.cancelReason) {
+          log.warn('Send canceled by the receiver', {
+            transferId: item.transferId,
+            name: item.name,
+            reason: control.cancelReason,
+          });
+          updateSend(item.transferId, { status: 'error', error: control.cancelReason });
+          return;
+        }
+
+        log.info('Send canceled', { transferId: item.transferId, name: item.name });
         updateSend(item.transferId, { status: 'canceled' });
         return;
       }
@@ -338,6 +532,12 @@ export function useFileTransfer(
       if (/closed/i.test(message)) {
         const control = controls.current.get(item.transferId);
         if (control) control.autoPaused = true;
+        log.warn('Send paused: connection lost', {
+          transferId: item.transferId,
+          name: item.name,
+          progress: item.progress,
+          error,
+        });
         updateSend(item.transferId, {
           status: 'paused',
           error: 'Connection lost — resume when ready.',
@@ -345,6 +545,13 @@ export function useFileTransfer(
         return;
       }
 
+      log.error('Send failed', {
+        transferId: item.transferId,
+        name: item.name,
+        size: item.file.size,
+        progress: item.progress,
+        error,
+      });
       updateSend(item.transferId, { status: 'error', error: message });
     },
     [updateSend],
@@ -419,6 +626,7 @@ export function useFileTransfer(
       if (record.writing || record.queue.length > 0) return;
 
       record.finalized = true;
+      const startedAt = Date.now();
 
       try {
         const result = await record.target.finalize();
@@ -441,6 +649,26 @@ export function useFileTransfer(
           savedToFolder: record.target.kind === 'fs',
         });
 
+        if (failed) {
+          log.error('Receive checksum mismatch', {
+            transferId: record.transferId,
+            name: record.directoryPath,
+            size: record.size,
+            expected: record.expectedHash,
+            elapsedMs: Date.now() - startedAt,
+          });
+        } else {
+          log.info('Receive complete', {
+            transferId: record.transferId,
+            name: record.directoryPath,
+            size: record.size,
+            target: record.target.kind,
+            verified,
+            copiedToFolder: result.downloaded,
+            elapsedMs: Date.now() - startedAt,
+          });
+        }
+
         if (!failed && result.url && autoDownloadRef.current) {
           clickDownload(result.url, record.directoryPath);
           updateRecv(record.transferId, { downloaded: true });
@@ -448,6 +676,12 @@ export function useFileTransfer(
 
         if (failed && result.url) URL.revokeObjectURL(result.url);
       } catch (error) {
+        log.error('Could not finalize received file', {
+          transferId: record.transferId,
+          name: record.directoryPath,
+          target: record.target.kind,
+          error,
+        });
         updateRecv(record.transferId, {
           status: 'error',
           error: error instanceof Error ? error.message : 'Could not finalize file',
@@ -470,6 +704,7 @@ export function useFileTransfer(
       const batchWrites = target.kind !== 'memory';
       let pending: Uint8Array[] = [];
       let pendingBytes = 0;
+      let lastStats = Date.now();
 
       const bumpProgress = (queued = 0) => {
         const now = Date.now();
@@ -483,12 +718,37 @@ export function useFileTransfer(
         });
       };
 
+      const releaseBackpressure = () => {
+        if (!record.senderPaused || record.queuedBytes > RECEIVE_BACKLOG_LOW) return;
+        record.senderPaused = false;
+        sendControl({ type: 'resume', transferId: record.transferId });
+        log.info('Receiver backlog drained; asked sender to resume', {
+          transferId: record.transferId,
+          queuedBytes: record.queuedBytes,
+          received: record.received,
+        });
+      };
+
       const commit = async (chunk: Uint8Array, bytes: number) => {
         await target.writer.write(chunk);
         record.received += bytes;
         statsRef.current.received += bytes;
         statsRef.current.receivedWindow += bytes;
         bumpProgress();
+        releaseBackpressure();
+
+        const now = Date.now();
+        if (now - lastStats > 2000) {
+          lastStats = now;
+          log.debug('Receive progress', {
+            transferId: record.transferId,
+            received: record.received,
+            size: record.size,
+            queuedBytes: record.queuedBytes,
+            target: target.kind,
+            senderPaused: record.senderPaused,
+          });
+        }
       };
 
       const flush = async () => {
@@ -513,27 +773,44 @@ export function useFileTransfer(
       };
 
       try {
-        while (record.queue.length > 0) {
-          const chunk = record.queue.shift();
-          if (!chunk) continue;
+        // Keep draining until the queue is genuinely empty. A frame can arrive
+        // while a write is awaiting; that call returns early because `writing`
+        // is set, so this loop is the only place that may pick it up.
+        for (;;) {
+          while (record.queue.length > 0) {
+            const chunk = record.queue.shift();
+            if (!chunk) continue;
 
-          if (!batchWrites) {
-            await commit(chunk, chunk.byteLength);
-            continue;
+            record.queuedBytes = Math.max(0, record.queuedBytes - chunk.byteLength);
+
+            if (!batchWrites) {
+              await commit(chunk, chunk.byteLength);
+              continue;
+            }
+
+            pending.push(chunk);
+            pendingBytes += chunk.byteLength;
+            bumpProgress(pendingBytes);
+            if (pendingBytes >= WRITE_BATCH_BYTES) await flush();
           }
 
-          pending.push(chunk);
-          pendingBytes += chunk.byteLength;
-          bumpProgress(pendingBytes);
-          if (pendingBytes >= WRITE_BATCH_BYTES) await flush();
+          await flush();
+          if (record.queue.length === 0) break;
         }
-
-        await flush();
       } catch (error) {
         record.error = error instanceof Error ? error.message : 'Could not write file';
+        log.error('Could not write received file', {
+          transferId: record.transferId,
+          name: record.directoryPath,
+          target: target.kind,
+          received: record.received,
+          size: record.size,
+          error,
+        });
         updateRecv(record.transferId, { status: 'error', error: record.error });
         await target.abort().catch(() => undefined);
         incoming.current.delete(record.streamId);
+        sendControl({ type: 'cancel', transferId: record.transferId, message: record.error });
         return;
       } finally {
         record.writing = false;
@@ -543,27 +820,44 @@ export function useFileTransfer(
         if (record.doneReceived) {
           await finalizeIncoming(record);
         } else {
+          log.debug('All bytes written; waiting briefly for the done message', {
+            transferId: record.transferId,
+          });
           setTimeout(() => {
             if (!record.finalized && record.received >= record.size) {
+              log.warn('done message never arrived; finalizing anyway', {
+                transferId: record.transferId,
+              });
               void finalizeIncoming(record);
             }
           }, 2000);
         }
       }
     },
-    [finalizeIncoming, updateRecv],
+    [finalizeIncoming, sendControl, updateRecv],
   );
 
   const failIncoming = useCallback(
-    (streamId: number, message: string) => {
+    (streamId: number, message: string, notifyPeer = true) => {
       const record = incoming.current.get(streamId);
       if (!record) return;
       record.error = message;
+      log.error('Receive failed', {
+        transferId: record.transferId,
+        name: record.directoryPath,
+        received: record.received,
+        size: record.size,
+        expectedOffset: record.expectedOffset,
+        message,
+      });
       void record.target?.abort().catch(() => undefined);
       updateRecv(record.transferId, { status: 'error', error: message });
       incoming.current.delete(streamId);
+      if (notifyPeer) {
+        sendControl({ type: 'cancel', transferId: record.transferId, message });
+      }
     },
-    [updateRecv],
+    [sendControl, updateRecv],
   );
 
   const handleControl = useCallback(
@@ -582,11 +876,41 @@ export function useFileTransfer(
           typeof size !== 'number' ||
           typeof directoryPath !== 'string'
         ) {
+          log.warn('Ignoring malformed init message', message);
+          return;
+        }
+
+        log.info('Receive start', {
+          transferId,
+          streamId,
+          name: directoryPath,
+          size,
+          hasThumbnail: typeof message.thumbnail === 'string',
+        });
+
+        if (orphanOverflow.current.has(streamId)) {
+          // Data arrived before this header and the early buffer overflowed, so
+          // the stream cannot be reassembled from byte zero. Tell the sender to
+          // stop instead of failing later with a confusing offset error.
+          orphanOverflow.current.delete(streamId);
+          orphanFrames.current.delete(streamId);
+          orphanBytes.current.delete(streamId);
+          log.error('Early data overflowed before the file header arrived', {
+            transferId,
+            streamId,
+            size,
+          });
+          sendControl({
+            type: 'cancel',
+            transferId,
+            message: 'Incoming data arrived before the file header. Please send the file again.',
+          });
           return;
         }
 
         const safePath = sanitizeRelativePath(directoryPath);
         if (!safePath) {
+          log.error('Rejected unsafe receive path', { transferId, directoryPath });
           sendControl({ type: 'error', transferId, message: 'Unsafe file path rejected.' });
           return;
         }
@@ -602,6 +926,8 @@ export function useFileTransfer(
           thumbnail,
           target: null,
           queue: [],
+          queuedBytes: 0,
+          senderPaused: false,
           writing: false,
           doneReceived: false,
           finalized: false,
@@ -632,11 +958,26 @@ export function useFileTransfer(
         void createReceiveTarget(safePath, size)
           .then((target) => {
             record.target = target;
+            log.info('Receive target ready', {
+              transferId,
+              target: target.kind,
+              path: target.directoryPath,
+              size,
+            });
             const orphans = orphanFrames.current.get(streamId);
             if (orphans) {
-              for (const frame of orphans) record.queue.push(frame);
-              orphanFrames.current.delete(streamId);
+              for (const frame of orphans) {
+                record.queue.push(frame);
+                record.queuedBytes += frame.byteLength;
+              }
+              log.debug('Replaying early frames', {
+                transferId,
+                frames: orphans.length,
+                bytes: record.queuedBytes,
+              });
             }
+            orphanFrames.current.delete(streamId);
+            orphanBytes.current.delete(streamId);
             void pump(record);
           })
           .catch((error) => {
@@ -644,8 +985,13 @@ export function useFileTransfer(
               error instanceof ReceiveTargetError
                 ? error.message
                 : 'Could not prepare local storage for this file.';
+            log.error('Could not create a receive target', {
+              transferId,
+              name: safePath,
+              size,
+              error,
+            });
             failIncoming(streamId, message);
-            sendControl({ type: 'cancel', transferId });
           });
         return;
       }
@@ -656,22 +1002,47 @@ export function useFileTransfer(
           if (record.transferId !== transferId) continue;
           if (hash) record.expectedHash = hash;
           if (type === 'done') record.doneReceived = true;
+          log.debug('Receive control', {
+            transferId,
+            type,
+            hash: hash ? 'present' : 'missing',
+            received: record.received,
+            size: record.size,
+          });
           if (record.received >= record.size) void finalizeIncoming(record);
         }
         return;
       }
 
       if (type === 'pause') {
+        const control = controls.current.get(transferId);
+        if (control && !control.remotePaused) {
+          control.remotePaused = true;
+          log.info('Receiver asked to pause (write backlog)', {
+            transferId,
+            bufferedAmount: dataRef.current?.bufferedAmount,
+          });
+        }
         updateRecv(transferId, { status: 'paused' });
         return;
       }
 
       if (type === 'resume') {
+        const control = controls.current.get(transferId);
+        if (control?.remotePaused) {
+          control.remotePaused = false;
+          for (const wake of control.remoteWaiters) wake();
+          control.remoteWaiters.clear();
+          log.info('Receiver asked to resume', { transferId });
+        }
         updateRecv(transferId, { status: 'receiving' });
         return;
       }
 
       if (type === 'cancel') {
+        const reason = typeof message.message === 'string' ? message.message : undefined;
+        log.warn('Remote canceled the transfer', { transferId, reason });
+
         for (const record of incoming.current.values()) {
           if (record.transferId !== transferId) continue;
           void record.target?.abort().catch(() => undefined);
@@ -682,17 +1053,39 @@ export function useFileTransfer(
         const control = controls.current.get(transferId);
         if (control) {
           control.canceled = true;
+          control.cancelReason = reason;
           control.resume?.();
           control.pausePromise = undefined;
           control.resume = undefined;
+          control.remotePaused = false;
+          for (const wake of control.remoteWaiters) wake();
+          control.remoteWaiters.clear();
         }
-        updateSend(transferId, { status: 'canceled' });
+        updateSend(
+          transferId,
+          reason ? { status: 'error', error: reason } : { status: 'canceled' },
+        );
         return;
       }
 
       if (type === 'error') {
         const text = typeof message.message === 'string' ? message.message : 'Remote error';
+        log.error('Remote reported an error', { transferId, message: text });
         updateRecv(transferId, { status: 'error', error: text });
+        updateSend(transferId, { status: 'error', error: text });
+
+        // Stop pushing bytes at a peer that already rejected the file.
+        const control = controls.current.get(transferId);
+        if (control) {
+          control.canceled = true;
+          control.cancelReason = text;
+          control.resume?.();
+          control.pausePromise = undefined;
+          control.resume = undefined;
+          control.remotePaused = false;
+          for (const wake of control.remoteWaiters) wake();
+          control.remoteWaiters.clear();
+        }
       }
     },
     [failIncoming, finalizeIncoming, pump, sendControl, updateRecv, updateSend],
@@ -701,11 +1094,14 @@ export function useFileTransfer(
   const handleMessage = useCallback(
     (event: MessageEvent) => {
       if (typeof event.data === 'string') {
-        if (event.data.length > 128 * 1024) return;
+        if (event.data.length > 128 * 1024) {
+          log.warn('Dropping oversized control message', { length: event.data.length });
+          return;
+        }
         try {
           handleControl(JSON.parse(event.data) as Record<string, unknown>);
-        } catch {
-          // Ignore malformed control frames.
+        } catch (error) {
+          log.warn('Ignoring malformed control message', error);
         }
         return;
       }
@@ -713,7 +1109,8 @@ export function useFileTransfer(
       let frame;
       try {
         frame = decodeFrame(event.data as ArrayBuffer);
-      } catch {
+      } catch (error) {
+        log.warn('Dropping undecodable data frame', error);
         return;
       }
 
@@ -721,25 +1118,61 @@ export function useFileTransfer(
 
       const record = incoming.current.get(frame.streamId);
       if (!record) {
+        // Data can beat the `init` control message because the two channels are
+        // independent. Hold a bounded amount and replay it once the header
+        // arrives; anything beyond that can never be reassembled.
         const orphans = orphanFrames.current.get(frame.streamId) ?? [];
-        if (orphans.length < MAX_ORPHAN_FRAMES) {
+        const bytes = orphanBytes.current.get(frame.streamId) ?? 0;
+        if (
+          orphans.length < MAX_ORPHAN_FRAMES &&
+          bytes + frame.payload.byteLength <= MAX_ORPHAN_BYTES
+        ) {
           orphans.push(frame.payload.slice());
           orphanFrames.current.set(frame.streamId, orphans);
+          orphanBytes.current.set(frame.streamId, bytes + frame.payload.byteLength);
+        } else if (!orphanOverflow.current.has(frame.streamId)) {
+          orphanOverflow.current.add(frame.streamId);
+          log.error('Early frame buffer overflowed', {
+            streamId: frame.streamId,
+            frames: orphans.length,
+            bytes,
+            offset: frame.offset,
+          });
         }
         return;
       }
 
       if (frame.offset !== record.expectedOffset) {
+        log.error('Out-of-order chunk', {
+          transferId: record.transferId,
+          streamId: frame.streamId,
+          expectedOffset: record.expectedOffset,
+          receivedOffset: frame.offset,
+          received: record.received,
+          size: record.size,
+        });
         failIncoming(frame.streamId, 'Chunk arrived out of order.');
         return;
       }
 
       record.expectedOffset += frame.payload.byteLength;
       record.queue.push(frame.payload);
+      record.queuedBytes += frame.payload.byteLength;
+
+      if (record.queuedBytes > RECEIVE_BACKLOG_HIGH && !record.senderPaused) {
+        record.senderPaused = true;
+        sendControl({ type: 'pause', transferId: record.transferId });
+        log.info('Receiver backlog high; asked sender to pause', {
+          transferId: record.transferId,
+          queuedBytes: record.queuedBytes,
+          received: record.received,
+          size: record.size,
+        });
+      }
 
       if (record.target) void pump(record);
     },
-    [failIncoming, pump],
+    [failIncoming, pump, sendControl],
   );
 
   handleMessageRef.current = handleMessage;
@@ -772,7 +1205,21 @@ export function useFileTransfer(
     }
 
     const onClose = () => {
-      for (const control of controls.current.values()) control.autoPaused = true;
+      log.warn('Data channel closed; pausing active transfers', {
+        sending: [...controls.current.values()].filter((control) => !control.canceled).length,
+        receiving: incoming.current.size,
+        states: channels.map((channel) => `${channel.label}:${channel.readyState}`),
+      });
+
+      for (const control of controls.current.values()) {
+        control.autoPaused = true;
+        // A close resolves every backpressure wait so the send loop can see the
+        // closed channel and pause instead of hanging forever.
+        control.remotePaused = false;
+        for (const wake of control.remoteWaiters) wake();
+        control.remoteWaiters.clear();
+      }
+
       setQueue((items) =>
         items.map((item) =>
           item.status === 'sending'
@@ -814,7 +1261,11 @@ export function useFileTransfer(
       const directoryPath =
         (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
 
-      controls.current.set(transferId, { paused: false, canceled: false });
+      controls.current.set(transferId, {
+        paused: false,
+        canceled: false,
+        remoteWaiters: new Set(),
+      });
 
       return {
         type: 'send' as const,
@@ -827,6 +1278,12 @@ export function useFileTransfer(
         speedBps: 0,
         status: 'queued' as const,
       };
+    });
+
+    log.info('Files queued to send', {
+      files: prepared.length,
+      totalBytes: prepared.reduce((sum, item) => sum + item.file.size, 0),
+      names: prepared.map((item) => item.name).slice(0, 20),
     });
 
     // Queue immediately. Thumbnails are decorative and must never delay the
@@ -858,6 +1315,7 @@ export function useFileTransfer(
           control.resume = resolve;
         });
       }
+      log.info('User paused send', { transferId });
       updateSend(transferId, { status: 'paused' });
     },
     [updateSend],
@@ -873,6 +1331,7 @@ export function useFileTransfer(
         control.pausePromise = undefined;
         control.resume = undefined;
       }
+      log.info('User resumed send', { transferId });
       updateSend(transferId, {
         status: activeTransfer.current === transferId ? 'sending' : 'queued',
         error: undefined,
@@ -889,7 +1348,11 @@ export function useFileTransfer(
         control.resume?.();
         control.pausePromise = undefined;
         control.resume = undefined;
+        control.remotePaused = false;
+        for (const wake of control.remoteWaiters) wake();
+        control.remoteWaiters.clear();
       }
+      log.info('User canceled send', { transferId });
       sendControl({ type: 'cancel', transferId });
       updateSend(transferId, { status: 'canceled' });
     },
@@ -903,6 +1366,7 @@ export function useFileTransfer(
         void record.target?.abort().catch(() => undefined);
         incoming.current.delete(record.streamId);
       }
+      log.info('User canceled receive', { transferId });
       sendControl({ type: 'cancel', transferId });
       updateRecv(transferId, { status: 'canceled' });
     },
@@ -945,9 +1409,13 @@ export function useFileTransfer(
   }, [recvQueue, updateRecv]);
 
   const resetTransfer = useCallback(() => {
+    log.info('Resetting transfer state');
     for (const control of controls.current.values()) {
       control.canceled = true;
       control.resume?.();
+      control.remotePaused = false;
+      for (const wake of control.remoteWaiters) wake();
+      control.remoteWaiters.clear();
     }
     controls.current.clear();
     for (const record of incoming.current.values()) {
@@ -955,6 +1423,8 @@ export function useFileTransfer(
     }
     incoming.current.clear();
     orphanFrames.current.clear();
+    orphanBytes.current.clear();
+    orphanOverflow.current.clear();
     usedStreamIds.current.clear();
     activeTransfer.current = null;
     statsRef.current = { sent: 0, received: 0, sentWindow: 0, receivedWindow: 0 };
