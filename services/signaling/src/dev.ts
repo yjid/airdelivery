@@ -6,6 +6,7 @@ import {
   FastConnectRequestSchema,
   NearbyLeaveSchema,
   NearbyRequestSchema,
+  PresenceSyncSchema,
   PROTOCOL_VERSION,
   SessionIdSchema,
   generateRoomCode,
@@ -13,6 +14,7 @@ import {
   normalizeRoomCode,
   type IceServer,
   type NearbyPeer,
+  type PresencePeer,
   type PeerInfo,
   type ServerMessage,
 } from '@airdelivery/protocol';
@@ -48,8 +50,17 @@ type NearbyEntry = {
   expiresAt: number;
 };
 
+type DevicePresenceEntry = {
+  sessionId: string;
+  name: string;
+  code: string;
+  expiresAt: number;
+};
+
 const rooms = new Map<string, RoomEntry>();
 const nearby = new Map<string, Map<string, NearbyEntry>>();
+const devicePresence = new Map<string, DevicePresenceEntry>();
+const DEVICE_PRESENCE_TTL_MS = 90_000;
 const allowedOrigins = parseOrigins(process.env.ALLOWED_ORIGINS ?? 'http://localhost:3000');
 const port = Number(process.env.PORT ?? 8787);
 
@@ -178,12 +189,16 @@ const server = Bun.serve<SocketData>({
         for (const [sessionId, entry] of list) {
           if (entry.expiresAt <= now) list.delete(sessionId);
         }
-        list.set(body.sessionId, {
-          sessionId: body.sessionId,
-          name: body.name,
-          code,
-          expiresAt: now + 45_000,
-        });
+        if (body.visible) {
+          list.set(body.sessionId, {
+            sessionId: body.sessionId,
+            name: body.name,
+            code,
+            expiresAt: now + 45_000,
+          });
+        } else {
+          list.delete(body.sessionId);
+        }
 
         const peers: NearbyPeer[] = [...list.values()]
           .filter((entry) => entry.sessionId !== body.sessionId)
@@ -210,6 +225,61 @@ const server = Bun.serve<SocketData>({
           list?.delete(body.sessionId);
         }
         return json({ ok: true }, 200, cors);
+      } catch (error) {
+        return json(
+          {
+            error: 'BAD_REQUEST',
+            message: error instanceof Error ? error.message : 'Invalid body',
+          },
+          400,
+          cors,
+        );
+      }
+    }
+
+    if (url.pathname === '/presence/sync' && request.method === 'POST') {
+      if (!allowRequest('presence', clientKey(request, server), 60)) {
+        return json(
+          { error: 'RATE_LIMITED', message: 'Too many status checks. Try again shortly.' },
+          429,
+          cors,
+        );
+      }
+      try {
+        const body = PresenceSyncSchema.parse(await readJson(request));
+        const now = Date.now();
+        for (const [sessionId, entry] of devicePresence) {
+          if (entry.expiresAt <= now) devicePresence.delete(sessionId);
+        }
+
+        if (body.enabled) {
+          const code = normalizeRoomCode(body.code);
+          if (!isValidRoomCode(code)) return json({ error: 'BAD_CODE' }, 400, cors);
+          devicePresence.set(body.sessionId, {
+            sessionId: body.sessionId,
+            name: body.name,
+            code,
+            expiresAt: now + DEVICE_PRESENCE_TTL_MS,
+          });
+        } else {
+          devicePresence.delete(body.sessionId);
+        }
+
+        const seen = new Set<string>();
+        const peers: PresencePeer[] = [];
+        for (const sessionId of body.knownSessionIds) {
+          if (sessionId === body.sessionId || seen.has(sessionId)) continue;
+          seen.add(sessionId);
+          const entry = devicePresence.get(sessionId);
+          if (entry && entry.expiresAt > now) {
+            peers.push({
+              sessionId: entry.sessionId,
+              name: entry.name,
+              code: entry.code,
+            });
+          }
+        }
+        return json({ peers }, 200, cors);
       } catch (error) {
         return json(
           {
@@ -494,6 +564,10 @@ setInterval(() => {
       if (entry.expiresAt <= now) list.delete(sessionId);
     }
     if (list.size === 0) nearby.delete(key);
+  }
+
+  for (const [sessionId, entry] of devicePresence) {
+    if (entry.expiresAt <= now) devicePresence.delete(sessionId);
   }
 }, 30_000).unref?.();
 

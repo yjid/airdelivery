@@ -9,7 +9,15 @@ export const faqs = [
   },
   {
     q: 'How do I connect the other device?',
-    a: 'Open AirDelivery on both devices. Share the four-character code, the link, or the QR code. If both devices are on the same network, Fast connect lists them so you can tap instead of typing.',
+    a: 'Open AirDelivery on both devices. Share the four-character code, link or QR code, or tap a device in Fast connect. Fast connect can show devices on the same network and recent devices that are online and visible.',
+  },
+  {
+    q: 'Can Fast connect find a device on another network?',
+    a: 'Yes. AirDelivery keeps up to 50 recent connections in this browser. “Show me to recent connections” is on by default; change it in Fast connect settings on the device you want to find. When that device is online and available, it appears in the same Fast connect list as nearby devices. The other person still has to accept your request.',
+  },
+  {
+    q: 'Can I hide myself from Fast connect?',
+    a: 'Yes. Both visibility switches are on by default. Open the settings gear next to Fast connect and turn off “Show me on this network” to stop appearing to nearby devices, or turn off “Show me to recent connections” to stop appearing to devices you connected with before. These controls are independent, and you can still see devices that are available.',
   },
   {
     q: 'Does it work on phones, tablets and desktops?',
@@ -32,7 +40,7 @@ export const howToSteps = [
   },
   {
     name: 'Share the drop',
-    text: 'Send the four-character code, copy the link, or scan the QR code. On the same network, tap the device in Fast connect.',
+    text: 'Send the four-character code, copy the link, scan the QR code, or tap an available device in Fast connect.',
   },
   {
     name: 'Send files',

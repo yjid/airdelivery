@@ -116,8 +116,9 @@ export default function AirDeliveryVsPairDrop() {
           you want a mature, local-first tool with automatic discovery on the same network and a
           project you can self-host easily. Choose{' '}
           <strong className="font-semibold text-zinc-800 dark:text-zinc-100">AirDelivery</strong> if
-          the two devices are on different networks, if you are sending folders or multi-GB files,
-          or if you want a four-character handoff with no room to manage.
+          the two devices are on different networks, if you want recent-device discovery, if you are
+          sending folders or multi-GB files, or if you want a four-character handoff with no room to
+          manage.
         </p>
       </Section>
 

@@ -319,8 +319,8 @@ export default function P2PFileSharingGuide() {
             Open <ContentLink href="/">airdelivery.site</ContentLink> on both devices.
           </li>
           <li>
-            Share the four-character code, copy the link, or scan the QR code. On the same network,
-            tap the other device in Fast connect instead of typing anything.
+            Share the four-character code, copy the link, scan the QR code, or tap an available
+            device in Fast connect. Recent devices can appear across networks when they opt in.
           </li>
           <li>
             Drop files or folders into the page. Choose a save folder on the receiving device if you

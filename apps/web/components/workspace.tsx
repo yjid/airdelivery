@@ -11,7 +11,23 @@ import { useNetworkAdvice } from '@/hooks/useNetworkAdvice';
 import { useNetworkInfo } from '@/hooks/useNetworkInfo';
 import { useSaveDirectory } from '@/hooks/useSaveDirectory';
 import { useWakeLock } from '@/hooks/useWakeLock';
-import { leaveNearby, listNearby } from '@/lib/nearby';
+import {
+  leaveNearby,
+  leaveRecentPresence,
+  listNearby,
+  mergeAvailablePeers,
+  syncRecentPresence,
+} from '@/lib/nearby';
+import {
+  clearRecentDevices,
+  getNearbyVisibility,
+  getRecentVisibility,
+  getRecentDevices,
+  rememberDevice,
+  setNearbyVisibility as storeNearbyVisibility,
+  setRecentVisibility as storeRecentVisibility,
+  type RecentDevice,
+} from '@/lib/device-history';
 import { useToast } from '@/components/toast';
 import DitherBackground from '@/components/drop/dither-background';
 import LobbyView from '@/components/drop/lobby-view';
@@ -27,6 +43,15 @@ type IncomingFastConnect = {
   fromName: string;
   fromCode: string;
 };
+
+function enqueueSerialized<T>(
+  queue: { current: Promise<unknown> },
+  operation: () => Promise<T>,
+): Promise<T> {
+  const pending = queue.current.then(operation, operation);
+  queue.current = pending.catch(() => undefined);
+  return pending;
+}
 
 export default function Workspace() {
   const {
@@ -71,6 +96,11 @@ export default function Workspace() {
   const [dragging, setDragging] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [nearbyPeers, setNearbyPeers] = useState<NearbyPeer[]>([]);
+  const [recentDevices, setRecentDevices] = useState<RecentDevice[]>([]);
+  const [onlineRecentDevices, setOnlineRecentDevices] = useState<NearbyPeer[]>([]);
+  const [nearbyVisible, setNearbyVisible] = useState(true);
+  const [recentVisible, setRecentVisible] = useState(true);
+  const [visibilityLoaded, setVisibilityLoaded] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [incomingFastConnects, setIncomingFastConnects] = useState<IncomingFastConnect[]>([]);
   const [outgoingFastConnects, setOutgoingFastConnects] = useState<
@@ -86,6 +116,8 @@ export default function Workspace() {
   const incomingTimersRef = useRef<Map<string, number>>(new Map());
   const outgoingTimersRef = useRef<Map<string, number>>(new Map());
   const outgoingRequestsRef = useRef<Map<string, { name: string }>>(new Map());
+  const nearbyOperationsRef = useRef<Promise<unknown>>(Promise.resolve());
+  const presenceOperationsRef = useRef<Promise<unknown>>(Promise.resolve());
   const acceptingFastConnectRef = useRef(false);
   const remoteRef = useRef<string | undefined>(undefined);
 
@@ -111,12 +143,17 @@ export default function Workspace() {
 
   useEffect(() => {
     installDebugCapture();
+    setRecentDevices(getRecentDevices());
+    setNearbyVisible(getNearbyVisibility());
+    setRecentVisible(getRecentVisibility());
+    setVisibilityLoaded(true);
   }, []);
 
   const remote = members.find(
     (member) => member.sessionId !== sessionId && member.connected !== false,
   );
   const remoteId = remote?.sessionId;
+  const availablePeers = mergeAvailablePeers(nearbyPeers, onlineRecentDevices);
   const hasTransfers = queue.length > 0 || recvQueue.length > 0;
   const hasActiveTransfer = [...queue, ...recvQueue].some(
     (item) => item.status === 'sending' || item.status === 'receiving',
@@ -137,6 +174,16 @@ export default function Workspace() {
     recvQueue.some((item) => item.status === 'error' || item.verified === false);
   const backgroundAccent =
     localError || error || hasTransferError ? 'red' : remoteId ? 'green' : 'blue';
+
+  useEffect(() => {
+    if (status !== 'connected' || !remote) return;
+    setRecentDevices(
+      rememberDevice({
+        sessionId: remote.sessionId,
+        name: remote.name,
+      }),
+    );
+  }, [status, remote?.sessionId, remote?.name]);
 
   /** One in-flight room creation at a time, shared by the first drop and Nearby. */
   const ensureRoom = useCallback(() => {
@@ -189,21 +236,34 @@ export default function Workspace() {
 
   /* Same-network discovery while this device waits for its peer. */
   useEffect(() => {
+    if (!visibilityLoaded) return;
     if (!roomCode || remoteId) {
       setNearbyPeers([]);
-      void leaveNearby(sessionId, roomCode || undefined);
+      if (roomCode || remoteId) {
+        void enqueueSerialized(nearbyOperationsRef, () =>
+          leaveNearby(sessionId, roomCode || undefined),
+        );
+      }
       return;
     }
 
     let cancelled = false;
 
     const beat = async () => {
-      try {
-        const peers = await listNearby({ sessionId, name, code: roomCode });
-        if (!cancelled) setNearbyPeers(peers);
-      } catch {
-        // Nearby is optional; never interrupt the page for it.
-      }
+      await enqueueSerialized(nearbyOperationsRef, async () => {
+        if (cancelled) return;
+        try {
+          const peers = await listNearby({
+            sessionId,
+            name,
+            code: roomCode,
+            visible: nearbyVisible,
+          });
+          if (!cancelled) setNearbyPeers(peers);
+        } catch {
+          // Nearby is optional; never interrupt the page for it.
+        }
+      });
     };
 
     void beat();
@@ -212,17 +272,71 @@ export default function Workspace() {
     return () => {
       cancelled = true;
       window.clearInterval(timer);
-      void leaveNearby(sessionId, roomCode);
+      void enqueueSerialized(nearbyOperationsRef, () => leaveNearby(sessionId, roomCode));
     };
-  }, [roomCode, remoteId, sessionId, name]);
+  }, [roomCode, remoteId, sessionId, name, nearbyVisible, visibilityLoaded]);
 
   /* Remove presence when the tab closes. */
   useEffect(
     () => () => {
-      void leaveNearby(sessionId);
+      void enqueueSerialized(nearbyOperationsRef, () => leaveNearby(sessionId));
+      void enqueueSerialized(presenceOperationsRef, () => leaveRecentPresence(sessionId));
     },
     [sessionId],
   );
+
+  /* Recent-device presence expires quickly if this tab goes away. */
+  useEffect(() => {
+    if (!visibilityLoaded) return;
+    if (!roomCode || remoteId) {
+      setOnlineRecentDevices([]);
+      if (roomCode || remoteId) {
+        void enqueueSerialized(presenceOperationsRef, () => leaveRecentPresence(sessionId));
+      }
+      return;
+    }
+
+    if (recentDevices.length === 0 && !recentVisible) {
+      setOnlineRecentDevices([]);
+      return;
+    }
+
+    let cancelled = false;
+    let syncing = false;
+    const sync = async () => {
+      if (syncing) return;
+      syncing = true;
+      await enqueueSerialized(presenceOperationsRef, async () => {
+        if (cancelled) return;
+        try {
+          const peers = await syncRecentPresence({
+            sessionId,
+            name,
+            code: roomCode,
+            enabled: recentVisible,
+            knownSessionIds: recentDevices.map((device) => device.sessionId),
+          });
+          if (!cancelled) setOnlineRecentDevices(peers);
+        } catch {
+          // Recent-device presence is optional; do not interrupt transfers.
+        } finally {
+          syncing = false;
+        }
+      });
+    };
+
+    void sync();
+    const timer = window.setInterval(() => void sync(), 30_000);
+    const onPageHide = () => void leaveRecentPresence(sessionId);
+    window.addEventListener('pagehide', onPageHide);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('pagehide', onPageHide);
+      void enqueueSerialized(presenceOperationsRef, () => leaveRecentPresence(sessionId));
+    };
+  }, [roomCode, remoteId, sessionId, name, recentVisible, recentDevices, visibilityLoaded]);
 
   useEffect(() => {
     remoteRef.current = remoteId;
@@ -395,6 +509,23 @@ export default function Workspace() {
     }
   };
 
+  const toggleNearbyVisibility = (visible: boolean) => {
+    storeNearbyVisibility(visible);
+    setNearbyVisible(visible);
+  };
+
+  const toggleRecentVisibility = (visible: boolean) => {
+    storeRecentVisibility(visible);
+    setRecentVisible(visible);
+  };
+
+  const clearHistory = () => {
+    clearRecentDevices();
+    setRecentDevices([]);
+    setOnlineRecentDevices([]);
+    toast('Recent device history cleared');
+  };
+
   const acceptFastConnect = async (request: IncomingFastConnect) => {
     if (acceptingFastConnectRef.current) return;
     acceptingFastConnectRef.current = true;
@@ -534,7 +665,9 @@ export default function Workspace() {
           {phase === 'lobby' && (
             <LobbyView
               code={roomCode}
-              nearbyPeers={nearbyPeers}
+              availablePeers={availablePeers}
+              nearbyVisible={nearbyVisible}
+              recentVisible={recentVisible}
               queuedCount={queue.length}
               selfName={name}
               incomingRequests={incomingFastConnects}
@@ -552,6 +685,9 @@ export default function Workspace() {
               onShare={() => void share()}
               onQR={() => setShowShare(true)}
               onFastConnect={(peer) => void fastConnect(peer)}
+              onToggleNearbyVisibility={toggleNearbyVisibility}
+              onToggleRecentVisibility={toggleRecentVisibility}
+              onClearHistory={clearHistory}
               onAcceptFastConnect={(request) => void acceptFastConnect(request)}
               onDeclineFastConnect={declineFastConnect}
             />

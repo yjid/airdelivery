@@ -184,7 +184,7 @@ export default function SendLargeFilesGuide() {
           </li>
           <li>
             On the sending device, share the four-character code, copy the link, or show the QR
-            code. On the same network, tap the other device in Fast connect.
+            code. Tap an available device in Fast connect, whether nearby or a recent connection.
           </li>
           <li>
             On the receiving device, choose a save folder before the transfer starts. This is the

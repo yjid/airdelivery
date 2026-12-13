@@ -96,7 +96,10 @@ export default function PrivacyPage() {
           <li>
             WebRTC connection details: session descriptions (SDP) and network candidates (ICE).
           </li>
-          <li>Timestamps needed to expire a room, and presence for Fast connect on a network.</li>
+          <li>
+            Short-lived presence for Fast connect, including recent-device availability when you opt
+            in.
+          </li>
         </ul>
         <p>
           Rooms are transient: they are held only for the life of a drop and expire automatically.
@@ -104,8 +107,15 @@ export default function PrivacyPage() {
           contents.
         </p>
         <p>
-          Fast connect (nearby devices) uses a hashed network identifier to group devices on one
-          network. The raw IP address is not stored for this feature.
+          Same-network Fast connect uses a hashed network identifier to group devices on one
+          network. The raw IP address is not stored for this feature. The Fast connect settings gear
+          has separate “Show me on this network” and “Show me to recent connections” switches, both
+          on by default. Recent-device history is stored only in your browser. When “Show me to
+          recent connections” is enabled, the signaling service temporarily stores your session
+          identifier, display name and current drop code so devices you have connected with can find
+          you across networks. This presence expires shortly after the page stops checking in.
+          Presence lookups include the session identifiers in your local recent-device list;
+          connections still require the other device to accept.
         </p>
       </Section>
 
@@ -139,6 +149,15 @@ export default function PrivacyPage() {
           <li>
             A random session identifier is kept in <code className="text-[13px]">localStorage</code>{' '}
             so a reconnect keeps the same session.
+          </li>
+          <li>
+            Up to 50 recently connected device identifiers, names and connection times are stored in
+            <code className="text-[13px]"> localStorage</code>. You can clear this history at any
+            time.
+          </li>
+          <li>
+            Your Fast connect visibility preferences are stored in{' '}
+            <code className="text-[13px]">localStorage</code>.
           </li>
           <li>
             The generated display name is kept in{' '}

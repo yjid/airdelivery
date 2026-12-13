@@ -179,6 +179,8 @@ export const NearbyRequestSchema = z.object({
   sessionId: SessionIdSchema,
   name: DisplayNameSchema,
   code: z.string().min(1).max(16),
+  /** Whether this peer should be listed to others on the same network. */
+  visible: z.boolean().default(true),
 });
 
 export type NearbyRequest = z.infer<typeof NearbyRequestSchema>;
@@ -198,6 +200,23 @@ export const NearbyPeerSchema = z.object({
 });
 
 export type NearbyPeer = z.infer<typeof NearbyPeerSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* Recent-device presence                                                     */
+/* -------------------------------------------------------------------------- */
+
+export const PresenceSyncSchema = z.object({
+  sessionId: SessionIdSchema,
+  name: DisplayNameSchema,
+  code: z.string().min(1).max(16),
+  enabled: z.boolean(),
+  knownSessionIds: z.array(SessionIdSchema).max(50),
+});
+
+export type PresenceSync = z.infer<typeof PresenceSyncSchema>;
+
+export const PresencePeerSchema = NearbyPeerSchema;
+export type PresencePeer = z.infer<typeof PresencePeerSchema>;
 
 /* -------------------------------------------------------------------------- */
 /* Fast connect handshake                                                     */

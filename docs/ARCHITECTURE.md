@@ -36,6 +36,10 @@ flowchart LR
 7. Rooms expire after two hours; explicit host leave closes the room immediately.
 8. A short-lived `NearbyDO` presence list, keyed by a salted hash of the public IP, powers
    Fast connect without ever storing the raw address.
+9. A short-lived device-presence directory lets a browser look up its locally stored recent peers
+   across networks when the peer has “Show me to recent connections” visibility enabled (on by
+   default). It stores only active presence; the 50-device history stays in the browser, and
+   incoming Fast connect requests still require acceptance.
 
 Sessions use a persisted client ID rather than a socket ID, so a refresh or network blip can
 rejoin the same peer slot. A replacement socket invalidates the old socket's close event.
@@ -152,6 +156,8 @@ the signaling server. The detailed candidate/path view remains in the **Nerd?** 
 
 - DTLS encrypts every DataChannel. TURN sees ciphertext only.
 - Signaling sees room codes, display names, session IDs and SDP/ICE.
+- Recent-device history stays in local storage. Opt-in presence exposes the current session ID,
+  display name and room code temporarily to peers whose IDs are in a local history lookup.
 - The room code is the access boundary; there are no accounts.
 - CSP, frame denial, permissions policy and path sanitization are enforced in the app.
 - Optional password rooms and SAS verification are planned.

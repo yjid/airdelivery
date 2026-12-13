@@ -10,6 +10,7 @@ import {
   Loader2,
   QrCode,
   Radar,
+  Settings2,
   Share2,
   Star,
   Upload,
@@ -20,7 +21,9 @@ import { BuyMeACoffeeButton, XFollowButton } from '@/components/social-links';
 
 export default function LobbyView({
   code,
-  nearbyPeers,
+  availablePeers,
+  nearbyVisible,
+  recentVisible,
   queuedCount,
   selfName,
   incomingRequests,
@@ -38,11 +41,16 @@ export default function LobbyView({
   onShare,
   onQR,
   onFastConnect,
+  onToggleNearbyVisibility,
+  onToggleRecentVisibility,
+  onClearHistory,
   onAcceptFastConnect,
   onDeclineFastConnect,
 }: {
   code: string;
-  nearbyPeers: NearbyPeer[];
+  availablePeers: NearbyPeer[];
+  nearbyVisible: boolean;
+  recentVisible: boolean;
   queuedCount: number;
   selfName: string;
   incomingRequests: { fromSessionId: string; fromName: string; fromCode: string }[];
@@ -60,6 +68,9 @@ export default function LobbyView({
   onShare: () => void;
   onQR: () => void;
   onFastConnect: (peer: NearbyPeer) => void;
+  onToggleNearbyVisibility: (visible: boolean) => void;
+  onToggleRecentVisibility: (visible: boolean) => void;
+  onClearHistory: () => void;
   onAcceptFastConnect: (request: {
     fromSessionId: string;
     fromName: string;
@@ -72,6 +83,7 @@ export default function LobbyView({
   }) => void;
 }) {
   const [mounted, setMounted] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const hasCode = mounted && Boolean(code);
 
   useEffect(() => setMounted(true), []);
@@ -127,53 +139,127 @@ export default function LobbyView({
       )}
 
       <div className="mt-2 mb-3 flex w-full max-w-[680px] flex-col items-center gap-2 text-center sm:mt-8 sm:mb-8">
-        <p className="inline-flex flex-wrap items-center justify-center gap-x-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-          <Radar className="h-4 w-4" /> Fast connect
-          <span aria-hidden className="text-zinc-400 dark:text-zinc-500">
-            ·
-          </span>
-          <span className="font-normal text-zinc-500 dark:text-zinc-400">
-            You appear as{' '}
-            <span className="font-semibold text-zinc-800 dark:text-zinc-100">{visibleName}</span>
-          </span>
-        </p>
-
-        {nearbyPeers.length > 0 ? (
-          <>
-            <div
-              role="group"
-              aria-label="Nearby devices"
-              className="flex max-w-full flex-wrap justify-center gap-x-5 gap-y-1"
+        <div className="relative flex w-full items-center justify-center">
+          <p className="inline-flex flex-wrap items-center justify-center gap-x-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+            <Radar className="h-4 w-4" /> Fast connect
+            <span aria-hidden className="text-zinc-400 dark:text-zinc-500">
+              ·
+            </span>
+            <span className="font-normal text-zinc-500 dark:text-zinc-400">
+              You appear as{' '}
+              <span className="font-semibold text-zinc-800 dark:text-zinc-100">{visibleName}</span>
+            </span>
+          </p>
+          <div
+            className="absolute right-0"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                setSettingsOpen(false);
+              }
+            }}
+          >
+            <button
+              type="button"
+              aria-label="Fast connect settings"
+              aria-expanded={settingsOpen}
+              aria-controls="fast-connect-settings"
+              onClick={() => setSettingsOpen((open) => !open)}
+              className={`flex h-8 w-8 items-center justify-center rounded-full transition-all duration-200 hover:bg-black/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt dark:hover:bg-white/10 ${
+                settingsOpen
+                  ? 'bg-black/[0.06] text-zinc-900 dark:bg-white/10 dark:text-white'
+                  : 'text-zinc-500 dark:text-zinc-400'
+              }`}
             >
-              {nearbyPeers.map((peer) => {
-                const requested = requestingSessionIds.includes(peer.sessionId);
-                return (
-                  <button
-                    key={peer.sessionId}
-                    type="button"
-                    onClick={() => onFastConnect(peer)}
-                    disabled={requested || busy}
-                    title={`Connect to ${peer.name}`}
-                    aria-label={requested ? `Waiting for ${peer.name}` : `Connect to ${peer.name}`}
-                    className="group inline-flex max-w-[16rem] items-center gap-2 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <PeerAvatar label={peer.name} />
-                    <span className="truncate font-medium text-zinc-800 transition-colors group-hover:text-cobalt dark:text-zinc-100">
-                      {peer.name}
-                    </span>
-                    {requested && (
-                      <>
-                        <Loader2 className="h-3 w-3 shrink-0 animate-spin text-zinc-400" />
-                        <span className="text-xs text-zinc-500 dark:text-zinc-400">Waiting</span>
-                      </>
-                    )}
-                  </button>
-                );
-              })}
+              <Settings2
+                className={`h-4 w-4 transition-transform duration-300 ${
+                  settingsOpen ? 'rotate-45' : ''
+                }`}
+              />
+            </button>
+            <div
+              id="fast-connect-settings"
+              role="dialog"
+              aria-label="Fast connect settings"
+              aria-hidden={!settingsOpen}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setSettingsOpen(false);
+              }}
+              className={`absolute top-10 right-0 z-30 w-[min(19rem,calc(100vw-2rem))] origin-top-right rounded-2xl border border-black/10 bg-white/95 p-4 text-left shadow-[0_20px_60px_-20px_rgba(0,0,0,0.28)] backdrop-blur-xl transition duration-200 ease-out dark:border-white/10 dark:bg-zinc-900/95 ${
+                settingsOpen
+                  ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+                  : 'pointer-events-none translate-y-1 scale-[0.98] opacity-0'
+              }`}
+            >
+              <p className="mb-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                Visibility
+              </p>
+              <div className="space-y-3">
+                <SettingsToggle
+                  checked={nearbyVisible}
+                  title="Show me on this network"
+                  description="Nearby devices can find you."
+                  onChange={onToggleNearbyVisibility}
+                  tabIndex={settingsOpen ? 0 : -1}
+                />
+                <SettingsToggle
+                  checked={recentVisible}
+                  title="Show me to recent connections"
+                  description="Previous connections can find you across networks."
+                  onChange={onToggleRecentVisibility}
+                  tabIndex={settingsOpen ? 0 : -1}
+                />
+              </div>
+              <p className="mt-3 border-t border-black/[0.07] pt-3 text-[11px] leading-relaxed text-zinc-500 dark:border-white/10 dark:text-zinc-400">
+                Your recent-device history stays in this browser. You can hide from either group
+                without hiding them from yourself.
+              </p>
+              <button
+                type="button"
+                tabIndex={settingsOpen ? 0 : -1}
+                onClick={onClearHistory}
+                disabled={!settingsOpen}
+                className="mt-3 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-900 disabled:cursor-not-allowed dark:text-zinc-400 dark:hover:text-zinc-100"
+              >
+                Clear recent-device history
+              </button>
             </div>
-          </>
+          </div>
+        </div>
+
+        {availablePeers.length > 0 ? (
+          <div
+            role="group"
+            aria-label="Available devices"
+            className="flex max-w-full flex-wrap justify-center gap-x-5 gap-y-1"
+          >
+            {availablePeers.map((peer) => {
+              const requested = requestingSessionIds.includes(peer.sessionId);
+              return (
+                <button
+                  key={peer.sessionId}
+                  type="button"
+                  onClick={() => onFastConnect(peer)}
+                  disabled={requested || busy}
+                  title={`Connect to ${peer.name}`}
+                  aria-label={requested ? `Waiting for ${peer.name}` : `Connect to ${peer.name}`}
+                  className="group animate-fadeIn inline-flex max-w-[16rem] items-center gap-2 rounded-full px-2 py-2 text-sm transition-[transform,background-color,opacity] duration-200 hover:scale-[1.02] hover:bg-black/[0.035] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:animate-none motion-reduce:transform-none dark:hover:bg-white/[0.05]"
+                >
+                  <PeerAvatar label={peer.name} />
+                  <span className="truncate font-medium text-zinc-800 transition-colors group-hover:text-cobalt dark:text-zinc-100">
+                    {peer.name}
+                  </span>
+                  {requested && (
+                    <>
+                      <Loader2 className="h-3 w-3 shrink-0 animate-spin text-zinc-400" />
+                      <span className="text-xs text-zinc-500 dark:text-zinc-400">Waiting</span>
+                    </>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         ) : (
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">No other device found</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">No devices online right now.</p>
         )}
       </div>
 
@@ -341,6 +427,46 @@ function PeerAvatar({ label }: { label: string }) {
     >
       {initial}
     </span>
+  );
+}
+
+function SettingsToggle({
+  checked,
+  title,
+  description,
+  onChange,
+  tabIndex,
+}: {
+  checked: boolean;
+  title: string;
+  description: string;
+  onChange: (checked: boolean) => void;
+  tabIndex: number;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-zinc-800 dark:text-zinc-100">{title}</p>
+        <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">{description}</p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={title}
+        tabIndex={tabIndex}
+        onClick={() => onChange(!checked)}
+        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt ${
+          checked ? 'bg-cobalt' : 'bg-zinc-300 dark:bg-zinc-700'
+        }`}
+      >
+        <span
+          className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+            checked ? 'translate-x-5' : 'translate-x-0'
+          }`}
+        />
+      </button>
+    </div>
   );
 }
 

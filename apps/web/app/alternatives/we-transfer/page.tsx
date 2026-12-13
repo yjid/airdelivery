@@ -236,9 +236,7 @@ export default function WeTransferAlternatives() {
           <li>
             Open <ContentLink href="/">airdelivery.site</ContentLink> on both devices.
           </li>
-          <li>
-            Share the code, link or QR (or tap the device in Fast connect on the same network).
-          </li>
+          <li>Share the code, link or QR, or tap an available device in Fast connect.</li>
           <li>Choose a save folder on the receiving device for large files.</li>
           <li>Drop the files and keep both tabs open until the transfer completes.</li>
         </ol>

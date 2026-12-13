@@ -6,6 +6,7 @@ import {
   FastConnectRequestSchema,
   NearbyLeaveSchema,
   NearbyRequestSchema,
+  PresenceSyncSchema,
   PROTOCOL_VERSION,
   SessionIdSchema,
   generateRoomCode,
@@ -13,6 +14,7 @@ import {
   normalizeRoomCode,
   type IceServer,
   type NearbyPeer,
+  type PresencePeer,
   type PeerInfo,
   type ServerMessage,
 } from '@airdelivery/protocol';
@@ -33,6 +35,7 @@ import { getIceServers, type TurnEnv } from './turn';
 export interface Env extends TurnEnv {
   ROOMS: DurableObjectNamespace;
   NEARBY: DurableObjectNamespace;
+  DEVICE_PRESENCE: DurableObjectNamespace;
   ALLOWED_ORIGINS?: string;
   NEARBY_SALT?: string;
 }
@@ -157,6 +160,37 @@ export default {
         const stub = env.NEARBY.get(env.NEARBY.idFromName(key));
         const response = await stub.fetch(
           new Request('https://nearby.internal/leave', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          }),
+        );
+        return json(await response.json(), response.status, cors);
+      } catch (error) {
+        return json(
+          {
+            error: 'BAD_REQUEST',
+            message: error instanceof Error ? error.message : 'Invalid body',
+          },
+          400,
+          cors,
+        );
+      }
+    }
+
+    if (url.pathname === '/presence/sync' && request.method === 'POST') {
+      if (!allowRequest('presence', requestIp(request), 60)) {
+        return json(
+          { error: 'RATE_LIMITED', message: 'Too many status checks. Try again shortly.' },
+          429,
+          cors,
+        );
+      }
+      try {
+        const body = PresenceSyncSchema.parse(await readJson(request));
+        const stub = env.DEVICE_PRESENCE.get(env.DEVICE_PRESENCE.idFromName('global'));
+        const response = await stub.fetch(
+          new Request('https://presence.internal/sync', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
@@ -690,14 +724,19 @@ export class NearbyDO implements DurableObject {
       if (!isValidRoomCode(code)) return json({ error: 'BAD_CODE' }, 400);
 
       this.prune();
-      this.entries.set(body.sessionId, {
-        sessionId: body.sessionId,
-        name: body.name,
-        code,
-        expiresAt: Date.now() + 45_000,
-      });
-      await this.save();
-      await this.ctx.storage.setAlarm(Date.now() + 45_000);
+      if (body.visible) {
+        this.entries.set(body.sessionId, {
+          sessionId: body.sessionId,
+          name: body.name,
+          code,
+          expiresAt: Date.now() + 45_000,
+        });
+        await this.save();
+        await this.ctx.storage.setAlarm(Date.now() + 45_000);
+      } else {
+        this.entries.delete(body.sessionId);
+        await this.save();
+      }
 
       const peers: NearbyPeer[] = [...this.entries.values()]
         .filter((entry) => entry.sessionId !== body.sessionId)
@@ -725,5 +764,98 @@ export class NearbyDO implements DurableObject {
     if (this.entries.size > 0) {
       await this.ctx.storage.setAlarm(Date.now() + 15_000);
     }
+  }
+}
+
+const DEVICE_PRESENCE_TTL_MS = 90_000;
+
+type DevicePresenceEntry = {
+  sessionId: string;
+  name: string;
+  code: string;
+  expiresAt: number;
+};
+
+/** Global, short-lived directory for explicitly enabled recent-device presence. */
+export class DevicePresenceDO implements DurableObject {
+  private entries = new Map<string, DevicePresenceEntry>();
+  private loaded = false;
+
+  constructor(private ctx: DurableObjectState) {}
+
+  private async load(): Promise<void> {
+    if (this.loaded) return;
+    const stored = await this.ctx.storage.get<Record<string, DevicePresenceEntry>>('entries');
+    if (stored) {
+      for (const [sessionId, entry] of Object.entries(stored)) {
+        this.entries.set(sessionId, entry);
+      }
+    }
+    this.loaded = true;
+  }
+
+  private async save(): Promise<void> {
+    if (this.entries.size === 0) {
+      await this.ctx.storage.delete('entries');
+      return;
+    }
+    await this.ctx.storage.put('entries', Object.fromEntries(this.entries));
+    if ((await this.ctx.storage.getAlarm()) === null) {
+      await this.ctx.storage.setAlarm(Date.now() + DEVICE_PRESENCE_TTL_MS);
+    }
+  }
+
+  private prune(now = Date.now()): void {
+    for (const [sessionId, entry] of this.entries) {
+      if (entry.expiresAt <= now) this.entries.delete(sessionId);
+    }
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    if (new URL(request.url).pathname !== '/sync' || request.method !== 'POST') {
+      return json({ error: 'NOT_FOUND' }, 404);
+    }
+
+    await this.load();
+    const body = PresenceSyncSchema.parse(await request.json());
+    const now = Date.now();
+    this.prune(now);
+
+    if (body.enabled) {
+      const code = normalizeRoomCode(body.code);
+      if (!isValidRoomCode(code)) return json({ error: 'BAD_CODE' }, 400);
+      this.entries.set(body.sessionId, {
+        sessionId: body.sessionId,
+        name: body.name,
+        code,
+        expiresAt: now + DEVICE_PRESENCE_TTL_MS,
+      });
+    } else {
+      this.entries.delete(body.sessionId);
+    }
+
+    const seen = new Set<string>();
+    const peers: PresencePeer[] = [];
+    for (const sessionId of body.knownSessionIds) {
+      if (sessionId === body.sessionId || seen.has(sessionId)) continue;
+      seen.add(sessionId);
+      const entry = this.entries.get(sessionId);
+      if (entry && entry.expiresAt > now) {
+        peers.push({
+          sessionId: entry.sessionId,
+          name: entry.name,
+          code: entry.code,
+        });
+      }
+    }
+
+    await this.save();
+    return json({ peers });
+  }
+
+  async alarm(): Promise<void> {
+    await this.load();
+    this.prune();
+    await this.save();
   }
 }

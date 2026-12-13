@@ -20,6 +20,10 @@ class_name = "RoomDO"
 name = "NEARBY"
 class_name = "NearbyDO"
 
+[[durable_objects.bindings]]
+name = "DEVICE_PRESENCE"
+class_name = "DevicePresenceDO"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RoomDO"]
@@ -27,6 +31,10 @@ new_sqlite_classes = ["RoomDO"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["NearbyDO"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["DevicePresenceDO"]
 
 [vars]
 ALLOWED_ORIGINS = "https://airdelivery.site,https://www.airdelivery.site"

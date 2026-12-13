@@ -28,8 +28,8 @@ const termsContent = [
   {
     heading: '2. Privacy & Data Handling',
     items: [
-      'We do not collect or store personal information such as names, emails, or files.',
-      'We do not discover or list nearby users. A drop is joinable only with its code or link.',
+      'We do not require accounts or collect email addresses. Fast connect can list nearby devices and devices you have connected with before; both visibility settings are on by default and can be changed in Fast connect settings.',
+      'Recent-device history is stored in your browser. Short-lived presence is used only to show devices that are currently available; incoming connection requests still require acceptance.',
       'Signaling sees room codes, display names, session identifiers and SDP/ICE data; it never receives file names or file contents. File bytes travel directly between peers, or through an encrypted TURN relay when necessary.',
       'We use privacy-friendly, aggregate analytics to understand usage trends. These tools do not receive file contents or file names.',
     ],

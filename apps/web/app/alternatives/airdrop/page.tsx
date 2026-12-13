@@ -66,11 +66,11 @@ const breadcrumbs = breadcrumbStructuredData([
 const faqs = [
   {
     q: 'What is the closest thing to AirDrop for Windows and Android?',
-    a: 'A browser-based P2P tool gets closest to the AirDrop feeling: open a page on both devices, pair with a code or QR, and send. PairDrop is built around local-network discovery, and AirDelivery does the same with Fast connect on one network plus a code, link or QR when the devices are apart.',
+    a: 'A browser-based P2P tool gets closest to the AirDrop feeling: open a page on both devices, pair, and send. PairDrop is built around local-network discovery. AirDelivery has Fast connect on the same network and can also show recent connections across networks when the device you want to find is online and visible.',
   },
   {
     q: 'Do both devices need to be on the same Wi-Fi?',
-    a: 'Not for browser-based tools that support pairing codes. Same-network transfers are usually faster because traffic can stay on the LAN. Tools like LocalSend are designed primarily for the local network.',
+    a: 'Not for AirDelivery. Use a code, link or QR, or enable Recent connections in Fast connect settings to find a device you have connected with before. Same-network transfers are usually faster because traffic can stay on the LAN.',
   },
   {
     q: 'Is a cloud service like WeTransfer better for large files?',
@@ -245,15 +245,16 @@ export default function AirdropAlternatives() {
           local-first tool.
         </p>
         <p>
-          AirDelivery is built for the case where the two devices are not on the same network: share
-          a four-character code, a link or a QR, and the transfer goes ahead over an encrypted
-          WebRTC channel. Files and folders stream straight to a chosen save folder, so multi-GB
-          transfers do not depend on browser memory. The source is open under GPL-3.0.
+          AirDelivery works across networks: share a four-character code, link or QR, or use Fast
+          connect to find a recent device that has opted into availability. The transfer goes ahead
+          over an encrypted WebRTC channel. Files and folders stream straight to a chosen save
+          folder, so multi-GB transfers do not depend on browser memory. The source is open under
+          GPL-3.0.
         </p>
         <Callout>
           Both tools avoid the upload step. The practical difference is where they put the
-          convenience: PairDrop optimises discovery on one network; AirDelivery optimises pairing
-          across networks and large files.
+          convenience: PairDrop optimises local-network discovery; AirDelivery combines nearby and
+          visibility-controlled recent-device discovery across networks with large-file transfers.
         </Callout>
       </Section>
 
