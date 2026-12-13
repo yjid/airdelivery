@@ -35,11 +35,13 @@ flowchart LR
    and if direct fails the same encrypted DTLS packets continue over the relay.
 7. Rooms expire after two hours; explicit host leave closes the room immediately.
 8. A short-lived `NearbyDO` presence list, keyed by a salted hash of the public IP, powers
-   Fast connect without ever storing the raw address.
+   Fast connect without ever storing the raw address. The client re-registers every 4 seconds
+   and refreshes immediately when the tab regains focus.
 9. A short-lived device-presence directory lets a browser look up its locally stored recent peers
    across networks when the peer has “Show me to recent connections” visibility enabled (on by
    default). It stores only active presence; the 50-device history stays in the browser, and
-   incoming Fast connect requests still require acceptance.
+   incoming Fast connect requests still require acceptance. The client syncs every 15 seconds
+   and on focus.
 
 Sessions use a persisted client ID rather than a socket ID, so a refresh or network blip can
 rejoin the same peer slot. A replacement socket invalidates the old socket's close event.

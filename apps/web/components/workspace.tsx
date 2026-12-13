@@ -44,6 +44,10 @@ type IncomingFastConnect = {
   fromCode: string;
 };
 
+/** Discovery is polled, so keep the beats short enough to feel live. */
+const NEARBY_BEAT_MS = 4_000;
+const RECENT_BEAT_MS = 15_000;
+
 function enqueueSerialized<T>(
   queue: { current: Promise<unknown> },
   operation: () => Promise<T>,
@@ -249,30 +253,47 @@ export default function Workspace() {
     }
 
     let cancelled = false;
+    let beating = false;
 
     const beat = async () => {
-      await enqueueSerialized(nearbyOperationsRef, async () => {
-        if (cancelled) return;
-        try {
-          const peers = await listNearby({
-            sessionId,
-            name,
-            code: roomCode,
-            visible: nearbyVisible,
-          });
-          if (!cancelled) setNearbyPeers(peers);
-        } catch {
-          // Nearby is optional; never interrupt the page for it.
-        }
-      });
+      if (beating) return;
+      beating = true;
+      try {
+        await enqueueSerialized(nearbyOperationsRef, async () => {
+          if (cancelled) return;
+          try {
+            const peers = await listNearby({
+              sessionId,
+              name,
+              code: roomCode,
+              visible: nearbyVisible,
+            });
+            if (!cancelled) setNearbyPeers(peers);
+          } catch {
+            // Nearby is optional; never interrupt the page for it.
+          }
+        });
+      } finally {
+        beating = false;
+      }
+    };
+
+    // Re-check the moment the tab is focused again instead of waiting for the
+    // next tick; background tabs have their timers throttled to ~1/minute.
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void beat();
     };
 
     void beat();
-    const timer = window.setInterval(beat, 10_000);
+    const timer = window.setInterval(beat, NEARBY_BEAT_MS);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
 
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
       void enqueueSerialized(nearbyOperationsRef, () => leaveNearby(sessionId, roomCode));
     };
   }, [roomCode, remoteId, sessionId, name, nearbyVisible, visibilityLoaded]);
@@ -327,14 +348,21 @@ export default function Workspace() {
     };
 
     void sync();
-    const timer = window.setInterval(() => void sync(), 30_000);
+    const timer = window.setInterval(() => void sync(), RECENT_BEAT_MS);
     const onPageHide = () => void leaveRecentPresence(sessionId);
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void sync();
+    };
     window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
 
     return () => {
       cancelled = true;
       window.clearInterval(timer);
       window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
       void enqueueSerialized(presenceOperationsRef, () => leaveRecentPresence(sessionId));
     };
   }, [roomCode, remoteId, sessionId, name, recentVisible, recentDevices, visibilityLoaded]);

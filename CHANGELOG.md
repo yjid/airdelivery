@@ -21,6 +21,10 @@
 
 ### Changed
 
+- Fast connect discovery is much quicker to populate: nearby devices are polled every 4 seconds
+  (was 10) and recent-device presence every 15 seconds (was 30), with an immediate refresh when the
+  tab regains focus. Presence requests now time out after 4 seconds, so one stuck call can no longer
+  stall later refreshes.
 - ICE now tries host/STUN paths first and only adds TURN after a short timeout, using
   `setConfiguration` + an ICE restart. Same-network transfers no longer get downgraded to a relay
   just because the relay answered first.
