@@ -11,6 +11,10 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:3000',
     trace: 'retain-on-failure',
+    // The dithered background stops its render loop at `speed: 0`, which the app
+    // already selects for `prefers-reduced-motion`. Without this, software WebGL
+    // on CI starves the main thread and delays hydration/signaling by ~20s.
+    reducedMotion: 'reduce',
   },
   projects: [
     {
