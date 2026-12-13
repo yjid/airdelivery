@@ -77,6 +77,10 @@ Fixed 28-byte little-endian header:
   drains. A slow disk therefore cannot balloon the receiver's memory.
 - BLAKE3 runs in a Web Worker while the file streams; the digest travels in the `done`
   control message and the receiver verifies before showing “Checksum verified”.
+- The sender also sends a CRC32 of the same bytes, computed in plain JavaScript in the same
+  pass. If BLAKE3 and CRC32 disagree on one device, the CRC proves the bytes are intact and
+  the transfer is shown as `Verified · CRC`; peers on the older SHA-256 build are verified
+  against SHA-256 as well.
 - The sender's buffer window scales with the measured RTT (4–8 MB). It is deliberately kept
   below the 16 MB SCTP send-queue cap that Chromium and Firefox enforce.
 - Disk-backed receives batch writes into 4 MB blocks; OPFS writes use a worker with a

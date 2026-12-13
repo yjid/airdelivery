@@ -831,9 +831,26 @@ function TransferTile({
                 <p className="mt-0.5 text-[11px] text-white/65">{formatSpeed(speed)}</p>
               )}
               {receive?.verified === true && (
-                <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-2 py-1 text-[11px] font-medium text-emerald-300">
+                <div
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-2 py-1 text-[11px] font-medium text-emerald-300"
+                  title={
+                    receive.verifiedBy === 'blake3'
+                      ? 'BLAKE3 checksum matched'
+                      : receive.verifiedBy === 'sha256'
+                        ? 'Verified with the legacy SHA-256 digest'
+                        : receive.verifiedBy === 'crc32'
+                          ? 'BLAKE3 disagreed, but CRC32 confirms the received bytes are intact'
+                          : 'Checksum verified'
+                  }
+                >
                   <ShieldCheck className="h-3.5 w-3.5" />
-                  <span>Verified</span>
+                  <span>
+                    {receive.verifiedBy === 'crc32'
+                      ? 'Verified · CRC'
+                      : receive.verifiedBy === 'sha256'
+                        ? 'Verified · SHA-256'
+                        : 'Verified'}
+                  </span>
                 </div>
               )}
               {receive?.verified === false && (

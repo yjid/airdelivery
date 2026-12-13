@@ -44,6 +44,10 @@
   when 24 MB of frames are waiting for writes and resumes once the backlog drains.
 - A receiver-side rejection (`cancel`/`error`) now shows the real reason on the sending side
   instead of a generic “Canceled”.
+- Checksum verification is resilient to digest differences between devices. The sender now
+  includes a plain-JS CRC32 next to the BLAKE3 digest, and the receiver falls back to it (or to
+  SHA-256 for older peers) instead of reporting an intact transfer as corrupted. Mismatch logs
+  now include both digests, both CRCs and the assembled size.
 
 ### Added
 

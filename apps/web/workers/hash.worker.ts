@@ -1,26 +1,32 @@
 /// <reference lib="webworker" />
 
-import { createBLAKE3 } from 'hash-wasm';
+import { createBLAKE3, createSHA256 } from 'hash-wasm';
+import { CRC32_INITIAL, crc32Hex, crc32Update } from '../lib/crc32';
 
-type HashRequest = { id: number; blob: Blob };
+export type HashAlgorithm = 'blake3' | 'sha256';
 
-type HashResponse = { id: number; hash?: string; error?: string };
+type HashRequest = { id: number; blob: Blob; algorithm?: HashAlgorithm };
+
+type HashResponse = { id: number; hash?: string; crc32?: string; error?: string };
 
 self.onmessage = async (event: MessageEvent<HashRequest>) => {
-  const { id, blob } = event.data;
+  const { id, blob, algorithm } = event.data;
 
   try {
-    const hasher = await createBLAKE3();
+    const hasher = algorithm === 'sha256' ? await createSHA256() : await createBLAKE3();
     hasher.init();
     const reader = blob.stream().getReader();
+    let crc = CRC32_INITIAL;
 
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      if (value) hasher.update(value);
+      if (!value) continue;
+      hasher.update(value);
+      crc = crc32Update(crc, value);
     }
 
-    const response: HashResponse = { id, hash: hasher.digest('hex') };
+    const response: HashResponse = { id, hash: hasher.digest('hex'), crc32: crc32Hex(crc) };
     self.postMessage(response);
   } catch (error) {
     const response: HashResponse = {

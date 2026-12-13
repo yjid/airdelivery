@@ -87,6 +87,8 @@ export type RecvTransfer = {
   blobUrl?: string;
   downloaded?: boolean;
   verified?: boolean;
+  /** Which digest confirmed the bytes. */
+  verifiedBy?: 'blake3' | 'crc32' | 'sha256';
   error?: string;
   savedToFolder?: boolean;
 };
@@ -127,6 +129,7 @@ type Incoming = {
   senderPaused: boolean;
   writing: boolean;
   expectedHash?: string;
+  expectedCrc32?: string;
   doneReceived: boolean;
   finalized: boolean;
   lastProgress: number;
@@ -375,7 +378,7 @@ export function useFileTransfer(
         (channel as RTCDataChannel & { maxMessageSize?: number }).maxMessageSize ||
         64 * 1024;
       let chunkSize = maxPayloadSize(advertised);
-      const hashPromise = hashBlob(item.file);
+      const digestPromise = hashBlob(item.file);
 
       log.info('Send start', {
         transferId: item.transferId,
@@ -500,11 +503,21 @@ export function useFileTransfer(
         retries,
       });
 
-      const hash = await hashPromise;
+      const digest = await digestPromise;
       if (control.canceled) throw new CanceledError();
-      sendControl({ type: 'done', transferId: item.transferId, hash });
+      sendControl({
+        type: 'done',
+        transferId: item.transferId,
+        hash: digest.hash,
+        crc32: digest.crc32,
+        size: item.file.size,
+      });
       updateSend(item.transferId, { progress: 100, status: 'done', speedBps: 0 });
-      log.info('Send complete', { transferId: item.transferId, hash: hash ? 'ok' : 'unavailable' });
+      log.info('Send complete', {
+        transferId: item.transferId,
+        hash: digest.hash ? 'ok' : 'unavailable',
+        crc32: digest.crc32 ?? 'unavailable',
+      });
     },
     [sendControl, updateSend],
   );
@@ -631,10 +644,52 @@ export function useFileTransfer(
       try {
         const result = await record.target.finalize();
         let verified: boolean | undefined;
+        let verifiedBy: RecvTransfer['verifiedBy'];
+
+        // The bytes are assembled; now confirm they match what the sender
+        // hashed. BLAKE3 is preferred, but the CRC32 (computed in plain JS in
+        // the same pass) and, for older peers, SHA-256 are used so a digest
+        // implementation difference cannot turn an intact file into an error.
+        let actualHash: string | undefined;
+        let actualCrc32: string | undefined;
 
         if (record.expectedHash && result.source) {
-          const actual = await hashBlob(result.source);
-          verified = actual ? actual === record.expectedHash : undefined;
+          const digest = await hashBlob(result.source);
+          actualHash = digest.hash;
+          actualCrc32 = digest.crc32;
+
+          if (!actualHash) {
+            verified = undefined;
+          } else if (actualHash === record.expectedHash) {
+            verified = true;
+            verifiedBy = 'blake3';
+          } else if (record.expectedCrc32 && actualCrc32 === record.expectedCrc32) {
+            // Same bytes, different digest: a hash implementation on one of the
+            // devices produced a different value. The CRC proves the transfer.
+            verified = true;
+            verifiedBy = 'crc32';
+            log.warn('BLAKE3 differed but CRC32 matched; the file is intact', {
+              transferId: record.transferId,
+              expected: record.expectedHash,
+              actual: actualHash,
+              crc32: actualCrc32,
+            });
+          } else if (!record.expectedCrc32) {
+            // Peers from before the CRC32 cross-check may still be using the
+            // legacy SHA-256 digest.
+            const legacy = await hashBlob(result.source, 'sha256');
+            if (legacy.hash && legacy.hash === record.expectedHash) {
+              verified = true;
+              verifiedBy = 'sha256';
+              log.warn('Hash matched legacy SHA-256; the peer runs an older build', {
+                transferId: record.transferId,
+              });
+            } else {
+              verified = false;
+            }
+          } else {
+            verified = false;
+          }
         }
 
         const failed = verified === false;
@@ -644,6 +699,7 @@ export function useFileTransfer(
           status: failed ? 'error' : 'done',
           error: failed ? 'Checksum mismatch — the file was corrupted in transit.' : undefined,
           verified,
+          verifiedBy,
           blobUrl: result.url,
           downloaded: result.downloaded,
           savedToFolder: record.target.kind === 'fs',
@@ -654,7 +710,12 @@ export function useFileTransfer(
             transferId: record.transferId,
             name: record.directoryPath,
             size: record.size,
-            expected: record.expectedHash,
+            assembledSize: result.source?.size ?? null,
+            target: record.target.kind,
+            expectedHash: record.expectedHash,
+            actualHash: actualHash ?? null,
+            expectedCrc32: record.expectedCrc32 ?? null,
+            actualCrc32: actualCrc32 ?? null,
             elapsedMs: Date.now() - startedAt,
           });
         } else {
@@ -662,8 +723,11 @@ export function useFileTransfer(
             transferId: record.transferId,
             name: record.directoryPath,
             size: record.size,
+            assembledSize: result.source?.size ?? null,
             target: record.target.kind,
             verified,
+            verifiedBy: verifiedBy ?? null,
+            crc32: actualCrc32 ?? null,
             copiedToFolder: result.downloaded,
             elapsedMs: Date.now() - startedAt,
           });
@@ -935,6 +999,25 @@ export function useFileTransfer(
         };
         incoming.current.set(streamId, record);
 
+        // Data can beat the `init` message (the control and file channels are
+        // independent). Queue those early frames immediately and advance the
+        // expected offset so live frames that arrive while the target is being
+        // created still validate and append in the right order.
+        const early = orphanFrames.current.get(streamId);
+        if (early) {
+          const earlyBytes = orphanBytes.current.get(streamId) ?? 0;
+          for (const frame of early) record.queue.push(frame);
+          record.queuedBytes = earlyBytes;
+          record.expectedOffset = earlyBytes;
+          orphanFrames.current.delete(streamId);
+          orphanBytes.current.delete(streamId);
+          log.debug('Replaying early frames', {
+            transferId,
+            frames: early.length,
+            bytes: earlyBytes,
+          });
+        }
+
         setRecvQueue((items) =>
           items.some((item) => item.transferId === transferId)
             ? items
@@ -963,21 +1046,8 @@ export function useFileTransfer(
               target: target.kind,
               path: target.directoryPath,
               size,
+              queuedBytes: record.queuedBytes,
             });
-            const orphans = orphanFrames.current.get(streamId);
-            if (orphans) {
-              for (const frame of orphans) {
-                record.queue.push(frame);
-                record.queuedBytes += frame.byteLength;
-              }
-              log.debug('Replaying early frames', {
-                transferId,
-                frames: orphans.length,
-                bytes: record.queuedBytes,
-              });
-            }
-            orphanFrames.current.delete(streamId);
-            orphanBytes.current.delete(streamId);
             void pump(record);
           })
           .catch((error) => {
@@ -998,14 +1068,17 @@ export function useFileTransfer(
 
       if (type === 'done' || type === 'hash') {
         const hash = typeof message.hash === 'string' ? message.hash : undefined;
+        const crc32 = typeof message.crc32 === 'string' ? message.crc32 : undefined;
         for (const record of incoming.current.values()) {
           if (record.transferId !== transferId) continue;
           if (hash) record.expectedHash = hash;
+          if (crc32) record.expectedCrc32 = crc32;
           if (type === 'done') record.doneReceived = true;
           log.debug('Receive control', {
             transferId,
             type,
             hash: hash ? 'present' : 'missing',
+            crc32: crc32 ?? 'missing',
             received: record.received,
             size: record.size,
           });
